@@ -2,9 +2,9 @@ import java.util.Properties
 
 plugins {
     id("java")
-    id("com.gradleup.shadow") version "9.0.0-beta12"
+    id("com.gradleup.shadow") version "9.5.1"
     id("org.checkerframework") version "0.6.39"
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.19"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.21"
 }
 
 group = "com.nisovin.shopkeepers"
@@ -28,7 +28,7 @@ configurations {
 
 dependencies {
     // Paper dev bundle (Paper-only build)
-    paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")
+    paperweight.paperDevBundle("26.1.2.build.74-stable")
     
     // Eclipse JDT annotations (for null analysis)
     compileOnly("org.eclipse.jdt:org.eclipse.jdt.annotation:2.3.0")
@@ -56,7 +56,7 @@ dependencies {
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
     sourceSets.main {
         // Include external-annotations first (for null analysis annotations)
         // Then API source (so main can depend on it)
@@ -87,8 +87,9 @@ dependencies {
     add("annotationPath", files("modules/external-annotations/src/main/resources"))
 }
 
-// Configure paperweight for Mojang-mapped production output
-paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
+// Paper 1.20.5+ runs on Mojang mappings natively; no reobfuscation step is needed
+// (the 26.x dev bundle ships no reobf mappings). The Mojang-mapped shadowJar is the
+// deployable artifact - the manifest carries paperweight-mappings-namespace=mojang.
 
 // Store version at configuration time
 val projectVersion = version.toString()
@@ -147,9 +148,10 @@ val incrementPatchVersion = tasks.register<IncrementPatchVersionTask>("increment
 tasks {
     // Configure shadowJar
     shadowJar {
-        enableRelocation = false
         archiveClassifier.set("")
-        
+        // Avoid "Could not add file to ZIP" on duplicate entries (JDK 25 / paperweight 26.x)
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
         manifest {
             attributes("paperweight-mappings-namespace" to "mojang")
         }
@@ -180,32 +182,9 @@ tasks {
     }
 }
 
-// Configure reobfJar to use shadowJar as input
-tasks.named("reobfJar").configure {
-    val shadowJar = tasks.named("shadowJar")
-    val remapJar = this as io.papermc.paperweight.tasks.RemapJar
-    // Declare dependency on shadowJar
-    dependsOn(shadowJar)
-    remapJar.inputJar.set(
-        shadowJar.flatMap { task -> 
-            task.outputs.files.singleFile.let { file ->
-                layout.file(providers.provider { file })
-            }
-        }
-    )
-    // Rename output to -paper
-    doLast {
-        val outputFile = remapJar.outputJar.get().asFile
-        val newFile = File(outputFile.parent, outputFile.name.replace("-reobf.jar", "-paper.jar"))
-        if (outputFile.exists() && outputFile != newFile) {
-            outputFile.renameTo(newFile)
-        }
-    }
-}
-
-// Ensure the production JAR is built with the assemble task
+// The Mojang-mapped shadowJar is the production artifact.
 tasks.assemble {
-    dependsOn(tasks.reobfJar)
+    dependsOn(tasks.shadowJar)
 }
 
 // Ensure the 'build' task runs the increment task AFTER finishing
