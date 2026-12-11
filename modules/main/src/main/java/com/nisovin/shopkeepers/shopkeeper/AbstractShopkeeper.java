@@ -1873,7 +1873,7 @@ public abstract class AbstractShopkeeper implements Shopkeeper {
 	 * The ticking of shopkeepers in active chunks may be spread across multiple ticks and might
 	 * therefore not happen for all shopkeepers within the same tick.
 	 * <p>
-	 * If the shopkeeper is marked as {@link #isDirty() dirty}, a
+	 * If the shopkeeper is marked as {@link #isDirty() dirty} or deleted, a
 	 * {@link ShopkeeperStorage#saveDelayed() delayed save} will subsequently be triggered.
 	 * <p>
 	 * When overriding this method, consider calling the parent class version of this method.
