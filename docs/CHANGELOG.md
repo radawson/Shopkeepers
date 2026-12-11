@@ -18,7 +18,7 @@ Date format: (YYYY-MM-DD)
   * Editing offers while a trade is open closes that trade, and the recipe price is checked against the current offer (`70304fef`, currency helper inlined from `c1c445fa`).
   * A trade that fails final preparation is aborted, and a failed shift-click still refreshes the trade list (`14f767c5`, `0ef3caf6`).
 * Port smaller upstream fixes: copper golems cannot take from protected shop chests (`prevent-copper-golem-access`, Paper listener from `37168c7b`), plugin kills drop no shopkeeper loot (`e4914282`), villager hiring removes the full cost (`4c5399d8`), dispensers cannot shear shopkeeper mobs (`2d193566`), deleting a shop during a tick requests a save (`879f1ea8`), living shops apply equipment on spawn (`79268695`), non-flying shops can stand on chests (`7e7ddf6e`), and `DefaultUITypes.EQUIPMENT_EDITOR()` returns the equipment editor (`39ef6159`).
-* `shopkeeper.*` now includes the permission nodes this fork already defined and had left out of the star permission (`63ef9860`). `shopkeeper.trade-notifications.*` stays excluded.
+* `shopkeeper.*` now includes the permission nodes this fork already defined and had left out of the star permission (`63ef9860`). `shopkeeper.trade-notifications.*` stays excluded. Paper 26.3 loads `paper-plugin.yml` and ignores `plugin.yml` when both are packaged, so the permission block is declared in `paper-plugin.yml` as well.
 
 ## v3.1.7 (2026-12-11)
 ### Supported MC versions: 26.3

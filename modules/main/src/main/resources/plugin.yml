@@ -9,8 +9,10 @@ softdepend: [Multiverse-Core, My Worlds, Transporter, Towny, WorldGuard, Citizen
 main: com.nisovin.shopkeepers.SKShopkeepersPlugin
 api-version: '26.3'
 
-# Commands are registered via Brigadier Command API (Paper plugin structure)
-# See paper-plugin.yml for Paper plugin configuration
+# Commands are registered via Brigadier Command API (Paper plugin structure).
+# Paper loads paper-plugin.yml and does not read this file when that descriptor is
+# present, so the permissions block below is duplicated there. Keep the two copies
+# the same.
 
 permissions:
     # Command permissions:
