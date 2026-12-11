@@ -291,7 +291,9 @@ public final class ItemStackNmsUtils {
 				convertedItemTag
 		);
 		var nmsItem = nmsItemResult.getOrThrow();
-		return Unsafe.assertNonNull(CraftItemStack.asCraftMirror(nmsItem));
+		// Paper 26.3 removed CraftItemStack.asCraftMirror. Upstream's v26_3_R1_paper compat
+		// module uses asBukkitMirror, which wraps the NMS stack without copying it.
+		return Unsafe.assertNonNull(CraftItemStack.asBukkitMirror(nmsItem));
 	}
 
 	private ItemStackNmsUtils() {

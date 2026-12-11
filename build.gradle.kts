@@ -27,8 +27,9 @@ configurations {
 }
 
 dependencies {
-    // Paper dev bundle (Paper-only build)
-    paperweight.paperDevBundle("26.1.2.build.74-stable")
+    // Paper dev bundle (Paper-only build). Pinned to the production server build
+    // (paper-26.3-273) so CraftBukkit/NMS calls match that runtime.
+    paperweight.paperDevBundle("26.3.build.273-stable")
     
     // Eclipse JDT annotations (for null analysis)
     compileOnly("org.eclipse.jdt:org.eclipse.jdt.annotation:2.3.0")

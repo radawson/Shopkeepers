@@ -17,8 +17,10 @@ Shopkeepers is a multi-module Gradle project that builds a Paper/Spigot plugin f
 
 **Project Type:** Multi-module Gradle project  
 **Build System:** Gradle with Kotlin DSL  
-**Java Version:** 21+  
-**Target Platform:** Paper 1.21.11+
+**Java Version:** 25+  
+**Target Platform:** Paper 26.3 (`26.3.build.273-stable`)
+
+CraftBukkit/NMS calls are inlined in the main module and compiled against Paper's Mojang mappings (see `ItemStackNmsUtils`, `EntityNmsUtils`, and `NmsCompat`). This matches upstream Shopkeepers' `v26_3_R1_paper` module (`CraftItemStack.asBukkitMirror`, `Mob.getGoalSelector()`), without restoring the old per-version compat modules.
 
 ## Module Structure
 

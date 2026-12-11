@@ -11,8 +11,8 @@ You can set up admin shops, which have infinite supply, and you can also set up 
 **Note:** This is the Paper-only branch. For Spigot support, use the legacy Spigot branch.
 
 **Requirements:**
-- Paper 1.21.11 or later
-- Java 21 or later
+- Paper 26.3 (built against `26.3.build.273-stable`, the production server's paper-26.3-273)
+- Java 25 or later
 
 ## Documentation
 
@@ -88,7 +88,7 @@ If you only want to check if a given entity is a shopkeeper, there is no need to
 4. Configure Shopkeepers via `plugins/Shopkeepers/config.yml`
 5. See the [Configuration Guide](docs/configuration.md) for detailed setup instructions
 
-**Important:** This version requires Paper 1.21.11 or later. It will not work on Spigot servers.
+**Important:** This version requires Paper 26.3. It will not work on Spigot servers.
 
 ### Building from Source
 
@@ -97,7 +97,7 @@ This section assumes that you have [Git](https://git-scm.com/) installed.
 We use Gradle to compile and build the plugin. This repository uses Paperweight to automatically download and configure Paper dependencies. The build process uses Gradle to compile Shopkeepers against the Paper API.
 
 **Requirements:**
-- Java 21 or later
+- Java 25 or later
 - Git
 
 To build Shopkeepers, execute the following commands from within a Bash console. If you are on Windows, you can install [Git-for-Windows](https://gitforwindows.org/) and then execute these commands from within the "Git Bash".
@@ -113,15 +113,12 @@ Or using Gradle directly:
 ```bash
 git clone https://github.com/Shopkeepers/Shopkeepers.git
 cd Shopkeepers
-./gradlew build
+./gradlew shadowJar
 ```
 
-If everything went well, the `build` folder will contain:
-- **Plugin jar**: The main plugin file to install on your server
-- **API jar**: For plugin developers (more stable public API)
-- **Main jar**: Internal plugin code for developers (less stable)
+The `build` Gradle task also compiles the plugin, and then increments the patch version in `gradle.properties`. Use `shadowJar` when you only want the jar.
 
-Unless you are a developer, you only need the plugin jar.
+If everything went well, `build/libs/shopkeepers-<version>.jar` is the plugin file to install on the server.
 
 ## Recent Improvements
 

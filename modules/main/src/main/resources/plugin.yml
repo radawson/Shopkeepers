@@ -7,7 +7,7 @@ website: '${dboUrl}'
 softdepend: [Multiverse-Core, My Worlds, Transporter, Towny, WorldGuard, Citizens, Vault, Gringotts, ChestShop]
 
 main: com.nisovin.shopkeepers.SKShopkeepersPlugin
-api-version: '1.21.11'
+api-version: '26.3'
 
 # Commands are registered via Brigadier Command API (Paper plugin structure)
 # See paper-plugin.yml for Paper plugin configuration

@@ -44,8 +44,10 @@ public final class EntityNmsUtils {
 		try {
 			net.minecraft.world.entity.Mob mcMob = ((CraftMob) entity).getHandle();
 
-			// Overwrite the goal selector:
-			GoalSelector goalSelector = mcMob.goalSelector;
+			// Overwrite the goal selector.
+			// Paper 26.3 no longer exposes Mob.goalSelector. Upstream's v26_3_R1_paper compat
+			// module uses getGoalSelector() instead.
+			GoalSelector goalSelector = mcMob.getGoalSelector();
 
 			// Clear the old goals: Removes all goals from the "availableGoals". During the next
 			// tick, the "lockedFlags" (active goals) are updated as well.
@@ -92,7 +94,7 @@ public final class EntityNmsUtils {
 		// Clear the sensing cache. This sensing cache is reused for the individual ticks.
 		mcMob.getSensing().tick();
 		for (int i = 0; i < ticks; ++i) {
-			mcMob.goalSelector.tick();
+			mcMob.getGoalSelector().tick();
 			if (!mcMob.getLookControl().isLookingAtTarget()) {
 				// If there is no target to look at, the entity rotates towards its current body
 				// rotation.
