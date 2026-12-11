@@ -374,6 +374,14 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 			throw new IllegalStateException("Already loading right now!");
 		}
 
+		// Refuse before the pre-reload save. saveIfDirtyAndAwaitCompletion() writes the current
+		// in-memory data, and that write used to run before the admin-type check in doReload().
+		// A cleared or partial registry would then rewrite save.yml, including admin shops that
+		// were never loaded as shopkeeper objects.
+		if (this.refuseIfAdminShopTypeMissing()) {
+			return false;
+		}
+
 		// To avoid concurrent access of the save file, we wait for any ongoing and pending saves to
 		// complete:
 		// TODO Skip the reload if we just triggered another save? The reloaded data is expected to
@@ -408,8 +416,7 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 		// shops. A following save (data-version upgrade, or plugin disable after a linkage error)
 		// rewrites the whole file from memory and can replace the untouched admin-shop sections
 		// with whatever Bukkit re-serialized, or omit shops that never loaded.
-		if (!this.isAdminShopTypeRegistered()) {
-			this.disableSaving();
+		if (this.refuseIfAdminShopTypeMissing()) {
 			return false;
 		}
 
@@ -615,27 +622,32 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 	}
 
 	/**
-	 * Checks that the built-in admin shop type is registered before shop data is touched.
+	 * Stops loading and saving when the built-in admin shop type is not registered.
+	 * <p>
+	 * A missing {@code admin} type means defaults were not registered. Continuing would deserialize
+	 * shops as {@code Unknown shop type: admin} and a later full-file save would rewrite those
+	 * sections from memory.
 	 * 
-	 * @return <code>true</code> if shops can be loaded
+	 * @return <code>true</code> when shop data must not be loaded, migrated, or saved
 	 */
-	private boolean isAdminShopTypeRegistered() {
-		var shopTypeRegistry = plugin.getShopTypeRegistry();
-		if (shopTypeRegistry.get("admin") != null) {
-			return true;
+	private boolean refuseIfAdminShopTypeMissing() {
+		if (plugin.getShopTypeRegistry().get("admin") != null) {
+			return false;
 		}
-
-		StringBuilder registered = new StringBuilder();
-		shopTypeRegistry.getRegisteredTypes().forEach(shopType -> {
-			if (registered.length() > 0) {
-				registered.append(", ");
-			}
-			registered.append(shopType.getIdentifier());
-		});
-		Log.severe("Refusing to load or migrate shop data because the admin shop type is not "
-				+ "registered (registered: " + registered + "). "
-				+ "Saving stays disabled so admin shops are not rewritten or dropped.");
-		return false;
+		if (!savingDisabled) {
+			StringBuilder registered = new StringBuilder();
+			plugin.getShopTypeRegistry().getRegisteredTypes().forEach(shopType -> {
+				if (registered.length() > 0) {
+					registered.append(", ");
+				}
+				registered.append(shopType.getIdentifier());
+			});
+			Log.severe("Refusing to load, migrate, or save shop data because the admin shop type "
+					+ "is not registered (registered: " + registered + "). "
+					+ "Saving stays disabled so admin shops are not rewritten or dropped.");
+		}
+		this.disableSaving();
+		return true;
 	}
 
 	private @Nullable ShopkeeperData getShopkeeperData(int shopkeeperId) {
@@ -883,8 +895,13 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 	public void disableSaving() {
 		this.savingDisabled = true;
 		// Drop in-memory save requests so plugin disable does not flush a partial migration.
+		// Unsaved and delete tracking also count as dirty. Leaving them set would make a later
+		// saveIfDirty write the file after this failure.
 		this.pendingSaveRequest = false;
 		this.dirtyShopkeepers.clear();
+		this.unsavedShopkeepers.clear();
+		this.unsavedDeletedShopkeepers.clear();
+		this.shopkeepersToDelete.clear();
 		if (delayedSaveTask != null) {
 			delayedSaveTask.cancel();
 			delayedSaveTask = null;
@@ -960,6 +977,11 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 			this.pendingSaveRequest = false;
 			return;
 		}
+		// Ordinary saves, including the save reload() runs before it reads the file, must not
+		// rewrite save.yml while the admin shop type is missing.
+		if (this.refuseIfAdminShopTypeMissing()) {
+			return;
+		}
 
 		if (async) {
 			saveTask.run();
@@ -984,6 +1006,9 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 		// synchronization with the save task's lock.
 		private boolean savingSucceeded = false;
 		private long lastSaveErrorMsgMillis = 0L;
+		// Set from the save task's execution, which may be asynchronous. Read on the main thread
+		// in syncCallback, which is ordered after execute() by the task scheduler.
+		private volatile boolean saveAbortedByLinkageError = false;
 
 		SaveTask(Plugin plugin) {
 			super(plugin);
@@ -1084,7 +1109,17 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 		// Can be run async or sync.
 		@Override
 		protected void execute() {
-			savingSucceeded = this.saveToFile(saveData);
+			// A linkage error must not escape execute(). SingletonTask only runs its completion
+			// callback after execute() returns. An escaping Error leaves the task in EXECUTING and
+			// leaves saving enabled, so a later pass can still write the file.
+			try {
+				savingSucceeded = this.saveToFile(saveData);
+			} catch (Throwable throwable) {
+				savingSucceeded = false;
+				saveAbortedByLinkageError = true;
+				Log.severe("Shopkeeper save aborted because of an unexpected error. "
+						+ "The save file was not written.", throwable);
+			}
 		}
 
 		// Returns true if the saving was successful.
@@ -1103,9 +1138,17 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 				String data;
 				try {
 					data = saveData.saveToString();
-				} catch (Exception e) {
+				} catch (Throwable throwable) {
+					// Item serialization can throw NoSuchMethodError. That is an Error, so the
+					// Exception handler below would not catch it, and the file write must not run.
+					if (!(throwable instanceof Exception)) {
+						saveAbortedByLinkageError = true;
+						Log.severe("Could not serialize shopkeeper data! "
+								+ "The save file was not written.", throwable);
+						return false;
+					}
 					throw new ShopkeeperStorageSaveException(
-							"Could not serialize shopkeeper data!", e
+							"Could not serialize shopkeeper data!", throwable
 					);
 				}
 
@@ -1139,9 +1182,16 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 				});
 
 				return true; // Success
-			} catch (Exception e) {
-				// Saving failed even after several attempts:
-				Log.severe("Saving of shopkeepers failed! Data might have been lost! :(", e);
+			} catch (Throwable throwable) {
+				// Saving failed even after several attempts. Throwable covers a linkage error from
+				// the write path so execute() can still return and the task callback can run.
+				if (throwable instanceof Error || throwable.getCause() instanceof Error) {
+					saveAbortedByLinkageError = true;
+					Log.severe("Shopkeeper save aborted because of a linkage error. "
+							+ "Saving is disabled so this will not be retried.", throwable);
+					return false;
+				}
+				Log.severe("Saving of shopkeepers failed! Data might have been lost! :(", throwable);
 				return false;
 			}
 		}
@@ -1189,6 +1239,14 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 
 		@Override
 		protected void syncCallback() {
+			// Linkage errors are handled here, on the main thread, after execute() has returned.
+			// disableSaving() clears dirty and unsaved tracking so this attempt is not flushed.
+			if (saveAbortedByLinkageError) {
+				saveAbortedByLinkageError = false;
+				savingSucceeded = false;
+				SKShopkeeperStorage.this.disableSaving();
+			}
+
 			// Print debug info:
 			printDebugInfo();
 
@@ -1205,8 +1263,9 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 				if (shopkeepersDeleted) {
 					rollbackNextShopkeeperId();
 				}
-			} else {
-				// Saving failed:
+			} else if (!savingDisabled) {
+				// Saving failed. Skipped when saving was disabled: that bookkeeping would mark
+				// shops unsaved again and a later saveIfDirty would write the partial state.
 
 				// Remove any shopkeepers from the unsavedShopkeepers that have been marked as dirty
 				// again in the meantime. This is only required if there are shopkeepers that we

@@ -5,14 +5,12 @@ set -e
 pushd "$(dirname "$BASH_SOURCE")"
 trap popd EXIT
 
-BUILD_TYPE="full"
-# Optional argument 'minimal': Only builds the api project.
-# TODO For some reason, Jitpack does not find our build artifacts if we also build any Spigot dependencies.
+# This fork is one Paper plugin. There is no separate API project.
+# 'minimal' used to skip Spigot dependency builds. Those dependencies are gone,
+# so the argument no longer changes the Gradle task.
 if [ $# -eq 1 ] && [ "$1" = "minimal" ]; then
-    echo "Minimal build: Only building the api project."
-    BUILD_TYPE="minimal"
+    echo "Paper-only build: there is no separate API project. Building the plugin jar."
 else
-    # Paper-only build: there is no Spigot dependency install step.
     echo "Paper-only build."
 fi
 
