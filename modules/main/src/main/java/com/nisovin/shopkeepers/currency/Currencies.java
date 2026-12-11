@@ -109,6 +109,37 @@ public final class Currencies {
 		return match(itemStack != null ? itemStack.copy() : null);
 	}
 
+	/**
+	 * Gets the {@link Currency} value of the given item.
+	 * <p>
+	 * Inlined from upstream {@code c1c445fa} ({@code CurrencyInventoryUtils.getCurrencyValue}).
+	 * This fork has no separate currency-inventory helper class.
+	 * 
+	 * @param itemStack
+	 *            the item stack, can be <code>null</code> or empty
+	 * @return the currency value, or <code>0</code> if the item is empty or not a currency item
+	 */
+	public static int getCurrencyValue(@ReadOnly @Nullable ItemStack itemStack) {
+		if (ItemUtils.isEmpty(itemStack)) return 0;
+		assert itemStack != null;
+
+		Currency currency = match(itemStack);
+		if (currency == null) return 0;
+
+		return itemStack.getAmount() * currency.getValue();
+	}
+
+	/**
+	 * Gets the {@link Currency} value of the given item.
+	 * 
+	 * @param itemStack
+	 *            the item stack, can be <code>null</code> or empty
+	 * @return the currency value, or <code>0</code> if the item is empty or not a currency item
+	 */
+	public static int getCurrencyValue(@Nullable UnmodifiableItemStack itemStack) {
+		return getCurrencyValue(ItemUtils.asItemStackOrNull(itemStack));
+	}
+
 	public static boolean matchesAny(@ReadOnly @Nullable ItemStack itemStack) {
 		return (match(itemStack) != null);
 	}

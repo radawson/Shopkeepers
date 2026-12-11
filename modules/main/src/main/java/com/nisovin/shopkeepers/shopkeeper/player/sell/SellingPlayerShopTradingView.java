@@ -8,6 +8,7 @@ import com.nisovin.shopkeepers.api.internal.util.Unsafe;
 import com.nisovin.shopkeepers.api.shopkeeper.TradingRecipe;
 import com.nisovin.shopkeepers.api.shopkeeper.offers.PriceOffer;
 import com.nisovin.shopkeepers.api.util.UnmodifiableItemStack;
+import com.nisovin.shopkeepers.currency.Currencies;
 import com.nisovin.shopkeepers.lang.Messages;
 import com.nisovin.shopkeepers.shopkeeper.player.PlayerShopTradingView;
 import com.nisovin.shopkeepers.ui.lib.UIState;
@@ -62,6 +63,15 @@ public class SellingPlayerShopTradingView extends PlayerShopTradingView {
 			// Unexpected, because the recipe was created based on this offer.
 			TextUtils.sendMessage(tradingPlayer, Messages.cannotTradeUnexpectedTrade);
 			this.debugPreventedTrade("The offer does not match the trading recipe!");
+			return false;
+		}
+
+		// The offer's price might have changed while the trading UI was open:
+		int recipePrice = Currencies.getCurrencyValue(tradingRecipe.getItem1())
+				+ Currencies.getCurrencyValue(tradingRecipe.getItem2());
+		if (recipePrice != offer.getPrice()) {
+			TextUtils.sendMessage(tradingPlayer, Messages.cannotTradeUnexpectedTrade);
+			this.debugPreventedTrade("The price of the trading recipe does not match the offer!");
 			return false;
 		}
 
