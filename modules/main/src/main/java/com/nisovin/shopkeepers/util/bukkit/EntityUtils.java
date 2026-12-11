@@ -37,7 +37,9 @@ import com.nisovin.shopkeepers.util.logging.Log;
 public final class EntityUtils {
 
 	private static final double GROUND_DISTANCE_CHECK_OFFSET = 0.98D;
-	private static final double GROUND_DISTANCE_CHECK_RANGE = 1.0D;
+	// Also reach partial blocks below the target, such as the top of a chest, so non-flying
+	// shopkeepers can stand on them. The same range is used when searching for a teleport spot.
+	private static final double GROUND_DISTANCE_CHECK_RANGE = 1.96D;
 
 	// Temporarily re-used location object:
 	private static final Location SHARED_LOCATION = new Location(null, 0, 0, 0);
