@@ -10,6 +10,15 @@ This changelog documents all changes, features, and fixes across Shopkeepers ver
 
 Date format: (YYYY-MM-DD)  
 
+## v3.1.7 (2026-12-11)
+### Supported MC versions: 26.3
+
+* Target Paper 26.3 (`paper-26.3-273`, dev bundle `26.3.build.273-stable`). `api-version` is `26.3`. The plugin is compiled with Java 25.
+* Port the Paper 26.3 Mojang-mapped calls from upstream Shopkeepers `v26_3_R1_paper` (upstream 2.29.0-SNAPSHOT). Paper 26.3 removed `CraftItemStack.asCraftMirror`; item deserialization now uses `CraftItemStack.asBukkitMirror`. Mob goals use `Mob.getGoalSelector()` instead of the removed `goalSelector` field.
+* `NmsCompat` probes for those methods before any shop data is loaded. If the probe fails, or default shop-type registration fails, startup stops and saving is disabled. Loading and saving also refuse to run when the built-in `admin` shop type is not registered.
+* A linkage error during load or save (for example `NoSuchMethodError`, which is not an `Exception`) disables saving and does not write `save.yml`. Previously a data-version upgrade could request a save, the error could abort enable, and plugin disable would still write the in-memory file.
+* Sign shops include poplar sign materials added in 26.3. Living shops still spawn any living, spawnable entity type, including the sulfur cube; this build does not add the upstream sulfur-cube size editor.
+
 ## v3.0.0 (TBA)
 ### Supported MC versions: 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.5
 

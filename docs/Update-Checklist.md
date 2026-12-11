@@ -4,34 +4,19 @@ This checklist is for updating Shopkeepers to support new Paper/Minecraft versio
 
 ## Paper/Minecraft Update
 
-* Add a new CompatVersion entry in the Compat class for the new Paper version.
-  * The compat version format is typically `1_X_Y` (e.g., `1_21_12`).
-  * Note: For some minor Minecraft updates, the compat version may not necessarily align exactly with the Minecraft version.
+This fork compiles NMS calls directly in the main module against one Paper dev bundle (currently Paper 26.3). It does not use upstream's per-version compat subprojects. Compare the new Paper version with upstream Shopkeepers' matching `v*_paper` `CompatProviderImpl` and port the Mojang-mapped calls rather than adding reflection.
 
-* Add a new compat module (subproject) for the new version:
-  * Copy an existing compat module (e.g., `modules/v1_21_11`) and rename the module and package folders to match the new version.
-  * Update the Paper version inside the `build.gradle.kts` file of the new module (e.g., `extra["craftbukkitVersion"] = "1.21.12-R0.1-SNAPSHOT"`).
-  * Add an entry for the module in the root `settings.gradle.kts` file (if using subprojects).
-  * Update the CompatProviderImpl class:
-    * Package name to match the new version.
-    * Output of `#getVersionId()` to match the compat version.
-    * Update all NMS version-specific imports and references.
-    * Check all NMS version-specific code:
-      * Methods or fields might no longer exist or might have been renamed.
-      * Paper uses Mojang mappings, so NMS classes use Mojang names.
-  * Also update the package names of all NMS module test classes.
-
-* Update the Compat class to load the new provider:
-  * Add the new version to the provider loading logic.
-  * Update version checks and error messages.
-
-* Update the root `build.gradle.kts`:
-  * Update the Paper dev bundle version if needed: `paperweight.paperDevBundle("1.21.12-R0.1-SNAPSHOT")`.
-  * Update the Java toolchain version if Paper requires a new JDK version.
-
+* Update the root `build.gradle.kts` `paperweight.paperDevBundle(...)` to the new Paper build.
+* Update `api-version` in `modules/main/src/main/resources/plugin.yml` and `paper-plugin.yml`.
+* Update `NmsCompat` so its startup probe matches the methods this build calls (Paper 26.3: `CraftItemStack.asBukkitMirror` and `Mob.getGoalSelector()`).
+* Update the inlined NMS helpers to match upstream for that version:
+  * `ItemStackNmsUtils` (item serialize/deserialize; Paper 26.3 replaced `asCraftMirror` with `asBukkitMirror`).
+  * `EntityNmsUtils` (mob goals).
+  * Sign materials in `SignType`, and living-shop notes in `SKLivingShopObjectTypes`.
 * If Paper requires a new JDK version:
-  * Update the JDK version in the root `build.gradle.kts` Java toolchain configuration.
-  * Update the JDK version inside the GitHub workflow `.github/workflows/build.yml`.
+  * Update the Java toolchain in the root `build.gradle.kts`.
+  * Update `.github/workflows/build.yml` and `scripts/installJDK.sh`.
+  * Build with `./gradlew shadowJar`. The `build` task bumps the patch version in `gradle.properties`.
 
 * New mobs:
   * Test if they can be used for shopkeepers.

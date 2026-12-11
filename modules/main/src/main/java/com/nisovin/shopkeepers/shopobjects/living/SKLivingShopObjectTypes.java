@@ -188,6 +188,8 @@ import com.nisovin.shopkeepers.util.java.ClassUtils;
  * <li>NAUTILUS: okay, saddle, armor
  * <li>PARCHED: okay, similar to other skeletons
  * <li>ZOMBIE_NAUTILUS: okay, variants, saddle, armor, does not support baby variant
+ * <li>SULFUR_CUBE: spawned with the default size. Upstream Shopkeepers sets the size through the
+ * 26.3 compat module; this build does not expose a size editor yet. # 26.2
  * </ul>
  **/
 public final class SKLivingShopObjectTypes implements LivingShopObjectTypes {

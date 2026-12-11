@@ -3,7 +3,7 @@ version: '${pluginVersion}'
 description: Custom villager shopkeepers
 authors: [nisovin, blablubbabc]
 website: '${dboUrl}'
-api-version: '1.21.11'
+api-version: '26.3'
 
 main: com.nisovin.shopkeepers.SKShopkeepersPlugin
 bootstrapper: com.nisovin.shopkeepers.SKShopkeepersBootstrap

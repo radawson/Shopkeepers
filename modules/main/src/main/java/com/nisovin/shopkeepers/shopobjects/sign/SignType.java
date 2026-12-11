@@ -82,6 +82,13 @@ public enum SignType {
 			Material.PALE_OAK_WALL_SIGN,
 			Material.PALE_OAK_HANGING_SIGN,
 			Material.PALE_OAK_WALL_HANGING_SIGN//
+	),
+	// MC 26.3
+	POPLAR(
+			Material.POPLAR_SIGN,
+			Material.POPLAR_WALL_SIGN,
+			Material.POPLAR_HANGING_SIGN,
+			Material.POPLAR_WALL_HANGING_SIGN//
 	);
 
 	public static final Predicate<SignType> IS_SUPPORTED = SignType::isSupported;

@@ -878,7 +878,20 @@ public abstract class AbstractShopkeeper implements Shopkeeper {
 					SKShopTypesRegistry shopTypeRegistry = SKShopkeepersPlugin.getInstance().getShopTypeRegistry();
 					AbstractShopType<?> shopType = shopTypeRegistry.get(shopTypeId);
 					if (shopType == null) {
-						throw new InvalidDataException("Unknown shop type: " + shopTypeId);
+						// Include the registry contents. "Unknown shop type: admin" on a server
+						// whose admin type should be built in means defaults were not registered
+						// (startup failed part-way). Callers must not save in that state: a save
+						// would rewrite the save file from a partial load and can drop shops whose
+						// type could not be resolved, including admin shops.
+						StringBuilder registered = new StringBuilder();
+						for (AbstractShopType<?> registeredType : shopTypeRegistry.getRegisteredTypes()) {
+							if (registered.length() > 0) {
+								registered.append(", ");
+							}
+							registered.append(registeredType.getIdentifier());
+						}
+						throw new InvalidDataException("Unknown shop type: " + shopTypeId
+								+ " (registered: " + registered + ")");
 					}
 					return shopType;
 				}

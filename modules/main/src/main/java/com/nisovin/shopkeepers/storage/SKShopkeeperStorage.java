@@ -384,11 +384,14 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 		boolean result;
 		try {
 			result = this.doReload();
-		} catch (Exception e) {
+		} catch (Throwable e) {
+			// NoSuchMethodError is an Error, not an Exception. Leave the save file untouched.
 			Log.severe(
-					"Something unexpected went wrong during the loading of the saved shopkeepers data!",
+					"Something unexpected went wrong during the loading of the saved shopkeepers data! "
+							+ "Shop data will not be saved or migrated.",
 					e
 			);
+			this.disableSaving();
 			result = false; // Error
 		} finally {
 			currentlyLoading = false;
@@ -400,6 +403,16 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 	// dependency between the storage and the registry).
 	// Returns true on success, and false if there was some severe issue during loading.
 	private boolean doReload() {
+		// Refuse to read or migrate the save file when the built-in admin shop type is missing.
+		// Deserializing shops in that state logs "Unknown shop type: admin" and skips those
+		// shops. A following save (data-version upgrade, or plugin disable after a linkage error)
+		// rewrites the whole file from memory and can replace the untouched admin-shop sections
+		// with whatever Bukkit re-serialized, or omit shops that never loaded.
+		if (!this.isAdminShopTypeRegistered()) {
+			this.disableSaving();
+			return false;
+		}
+
 		// Unload all currently loaded shopkeepers:
 		SKShopkeeperRegistry shopkeeperRegistry = this.getShopkeeperRegistry();
 		shopkeeperRegistry.unloadAllShopkeepers();
@@ -576,19 +589,53 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 			this.requestSave();
 		}
 
-		for (String key : keys) {
-			if (key.equals(DATA_VERSION_KEY)) continue; // Skip the data version entry
+		try {
+			for (String key : keys) {
+				if (key.equals(DATA_VERSION_KEY)) continue; // Skip the data version entry
 
-			// If the shopkeeper cannot be loaded, it is skipped and the loading continues with the
-			// remaining shopkeepers:
-			// Note: When a player shopkeeper cannot be loaded, its associated containers might no
-			// longer be protected. So this is potentially a severe issue that admins should
-			// immediately look into. However, we do not abort the enabling of the plugin if
-			// individual shopkeepers cannot be loaded, because this would disable the protection of
-			// all player shop containers on the server (which is even worse).
-			this.loadShopkeeper(key, forceSaveAllShopkeepers);
+				// If the shopkeeper cannot be loaded, it is skipped and the loading continues with the
+				// remaining shopkeepers:
+				// Note: When a player shopkeeper cannot be loaded, its associated containers might no
+				// longer be protected. So this is potentially a severe issue that admins should
+				// immediately look into. However, we do not abort the enabling of the plugin if
+				// individual shopkeepers cannot be loaded, because this would disable the protection of
+				// all player shop containers on the server (which is even worse).
+				this.loadShopkeeper(key, forceSaveAllShopkeepers);
+			}
+		} catch (Throwable throwable) {
+			// Includes NoSuchMethodError when the compat layer does not match the server. Do not
+			// continue into the post-load save: the in-memory data version may already have been
+			// bumped and some shops marked dirty ("The saved data of all shopkeepers is updated.").
+			Log.severe("Aborted shopkeeper loading because of an unexpected error. "
+					+ "Shop data will not be saved or migrated.", throwable);
+			this.disableSaving();
+			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Checks that the built-in admin shop type is registered before shop data is touched.
+	 * 
+	 * @return <code>true</code> if shops can be loaded
+	 */
+	private boolean isAdminShopTypeRegistered() {
+		var shopTypeRegistry = plugin.getShopTypeRegistry();
+		if (shopTypeRegistry.get("admin") != null) {
+			return true;
+		}
+
+		StringBuilder registered = new StringBuilder();
+		shopTypeRegistry.getRegisteredTypes().forEach(shopType -> {
+			if (registered.length() > 0) {
+				registered.append(", ");
+			}
+			registered.append(shopType.getIdentifier());
+		});
+		Log.severe("Refusing to load or migrate shop data because the admin shop type is not "
+				+ "registered (registered: " + registered + "). "
+				+ "Saving stays disabled so admin shops are not rewritten or dropped.");
+		return false;
 	}
 
 	private @Nullable ShopkeeperData getShopkeeperData(int shopkeeperId) {
@@ -824,8 +871,24 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 
 	// SAVING
 
+	/**
+	 * Disables saving and drops in-memory save requests.
+	 * <p>
+	 * The save file on disk is left unchanged. This is used when startup fails or the compatibility
+	 * layer is unsupported, including after a partial load that already marked shopkeepers dirty or
+	 * bumped the in-memory data version. Those in-memory changes must not be written: a partial
+	 * load can fail to resolve shop types (for example {@code Unknown shop type: admin} when
+	 * defaults were not registered) and rewriting the file would persist that incomplete state.
+	 */
 	public void disableSaving() {
 		this.savingDisabled = true;
+		// Drop in-memory save requests so plugin disable does not flush a partial migration.
+		this.pendingSaveRequest = false;
+		this.dirtyShopkeepers.clear();
+		if (delayedSaveTask != null) {
+			delayedSaveTask.cancel();
+			delayedSaveTask = null;
+		}
 	}
 
 	public void enableSaving() {
@@ -847,6 +910,9 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 
 	@Override
 	public void saveDelayed() {
+		if (savingDisabled) {
+			return;
+		}
 		this.requestSave();
 		if (Settings.saveInstantly && delayedSaveTask == null) {
 			new DelayedSaveTask().start();
@@ -889,6 +955,9 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 	private void doSave(boolean async) {
 		if (savingDisabled) {
 			Log.warning("Skipping save, because saving got disabled.");
+			// Do not keep the request pending: a later enable/disable cycle must not flush data
+			// that was prepared while the compat layer or startup had already failed.
+			this.pendingSaveRequest = false;
 			return;
 		}
 
@@ -971,6 +1040,12 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 		}
 
 		private void saveShopkeeper(AbstractShopkeeper shopkeeper) {
+			// A previous shop in this pass hit a linkage error and disabled saving. Leave the
+			// remaining sections untouched so they are not rewritten in memory before the file
+			// write is skipped.
+			if (savingDisabled) {
+				return;
+			}
 			// Note: The shopkeeper might no longer be valid (loaded).
 			assert shopkeeper.isDirty();
 			String key = String.valueOf(shopkeeper.getId());
@@ -979,11 +1054,17 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 			ShopkeeperData newData = ShopkeeperData.ofNonNull(saveData.createContainer(key));
 			try {
 				shopkeeper.save(newData, false); // May reference externally stored data
-			} catch (Exception e) {
-				// Error while saving shopkeeper data:
+			} catch (Throwable e) {
+				// Error while saving shopkeeper data. Throwable covers NoSuchMethodError, which is
+				// not an Exception and would otherwise abort the save after this shop's section was
+				// already replaced.
 				// Restore previous shopkeeper data and then skip this shopkeeper.
 				saveData.set(key, previousData);
 				Log.warning(shopkeeper.getLogPrefix() + "Saving failed!", e);
+				if (e instanceof Error) {
+					// The compat layer is unusable. Do not write the save file.
+					SKShopkeeperStorage.this.disableSaving();
+				}
 				// We remember the shopkeeper and keep it marked as dirty, so that the next save of
 				// all shopkeepers attempts to save it again.
 				// However, we won't automatically initiate a new save for this shopkeeper as the
@@ -1008,6 +1089,10 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 
 		// Returns true if the saving was successful.
 		private boolean saveToFile(DataStore saveData) {
+			if (savingDisabled) {
+				Log.warning("Skipping shopkeeper save file write because saving is disabled.");
+				return false;
+			}
 			try {
 				// Serialize data to String:
 				// TODO Do this on the main thread? Bukkit's serialization API is not strictly
@@ -1156,8 +1241,12 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 
 			// Regardless of whether the save has been successful:
 
-			// Transfer the shopkeepers that we failed to save to the dirty shopkeepers:
-			dirtyShopkeepers.addAll(failedToSave);
+			// Transfer the shopkeepers that we failed to save to the dirty shopkeepers.
+			// When saving was disabled (unsupported compat layer or aborted load), leave them out:
+			// re-adding them would make a later plugin-disable pass try to flush the partial state.
+			if (!savingDisabled) {
+				dirtyShopkeepers.addAll(failedToSave);
+			}
 			failedToSave.clear();
 			// Note: Any shopkeepers that have been deleted in the meantime are removed again from
 			// the dirtyShopkeepers when the shopkeepersToDelete are processed in the following.
@@ -1174,8 +1263,11 @@ public class SKShopkeeperStorage implements ShopkeeperStorage {
 			if (!savingSucceeded) {
 				// Attempt the save again after a short delay (this requests another save):
 				// However, during the final save attempt during plugin disable, this is skipped and
-				// data might be lost.
-				saveDelayed();
+				// data might be lost. Also skip the retry when saving was disabled because startup
+				// or the compat layer failed: another attempt would rewrite partially loaded data.
+				if (!savingDisabled) {
+					saveDelayed();
+				}
 
 				// Inform admins about the saving issue:
 				// Error message throttle of 4 minutes (slightly less than the saving interval).

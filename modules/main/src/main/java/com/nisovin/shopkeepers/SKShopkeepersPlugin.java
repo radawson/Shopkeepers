@@ -25,6 +25,7 @@ import com.nisovin.shopkeepers.api.shopkeeper.ShopCreationData;
 import com.nisovin.shopkeepers.api.shopkeeper.ShopType;
 import com.nisovin.shopkeepers.commands.Commands;
 import com.nisovin.shopkeepers.compat.MC_1_21_11;
+import com.nisovin.shopkeepers.compat.NmsCompat;
 import com.nisovin.shopkeepers.compat.ServerAssumptionsTest;
 import com.nisovin.shopkeepers.config.Settings;
 import com.nisovin.shopkeepers.config.lib.ConfigLoadException;
@@ -174,6 +175,10 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 
 	private boolean outdatedServer = false;
 	private @Nullable ConfigLoadException configLoadError = null; // Null on success
+	// Set when startup cannot safely touch shop data (unsupported compat layer, or default shop
+	// type registration failed). While this is set, shop data must not be loaded, migrated, or
+	// saved.
+	private @Nullable String startupFailure = null;
 
 	private void loadAllPluginClasses() {
 		File pluginJarFile = this.getFile();
@@ -240,7 +245,15 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 			return;
 		}
 
-		// Compat module system removed - using direct NMS access for 1.21.11+
+		// Paper 26.3 compat (Mojang-mapped CraftBukkit calls, same as upstream v26_3_R1_paper).
+		// Probe before config loading and shop-data migration. A missing method such as the
+		// removed CraftItemStack.asCraftMirror throws NoSuchMethodError, which is not caught by
+		// the storage's Exception handlers and used to fall through into a save.
+		if (!NmsCompat.isSupported()) {
+			this.startupFailure = NmsCompat.unsupportedMessage();
+			Log.severe(this.startupFailure);
+			return;
+		}
 
 		// Load config:
 		// Note: The config loading can already depend on Compat functionality (e.g. for item
@@ -260,8 +273,17 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 			WorldGuardDependency.registerAllowShopFlag();
 		}
 
-		// Register defaults:
-		this.registerDefaults();
+		// Register defaults. If this fails part-way, shop types such as "admin" may be missing.
+		// Loading shops in that state logs "Unknown shop type: admin" and must not be followed by
+		// a save: the save would rewrite the file from the partial registry.
+		try {
+			this.registerDefaults();
+		} catch (Throwable throwable) {
+			this.startupFailure = "Failed to register default shop types. "
+					+ "Shop data will not be loaded, migrated, or saved.";
+			Log.severe(this.startupFailure, throwable);
+			return;
+		}
 
 		// Load all plugin classes up front to ensure that we don't run into missing classes
 		// (usually during shutdown) when the plugin jar gets dynamically replaced during runtime
@@ -286,6 +308,20 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		if (this.outdatedServer) {
 			Log.severe("Outdated server version (" + Bukkit.getVersion()
 					+ "): Shopkeepers cannot be enabled. Please update your server!");
+			shopkeeperStorage.disableSaving();
+			this.setEnabled(false); // Also calls onDisable
+			return;
+		}
+
+		// Unsupported compat layer or failed default registration. Do this before config reload,
+		// shop loading, and any save. onDisable still runs, but saving is disabled so the save
+		// file is left untouched.
+		if (this.startupFailure != null || !NmsCompat.isSupported()) {
+			if (this.startupFailure == null) {
+				this.startupFailure = NmsCompat.unsupportedMessage();
+			}
+			Log.severe(this.startupFailure);
+			shopkeeperStorage.disableSaving();
 			this.setEnabled(false); // Also calls onDisable
 			return;
 		}
@@ -300,6 +336,7 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		}
 		if (this.configLoadError != null) {
 			Log.severe("Could not load the config!", configLoadError);
+			shopkeeperStorage.disableSaving();
 			this.setEnabled(false); // Also calls onDisable
 			return;
 		}
@@ -314,7 +351,7 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		// Check for and initialize version dependent utilities:
 		MC_1_21_11.init();
 
-		// Compat module system removed - using direct NMS access for 1.21.11+
+		// Paper 26.3 NMS is inlined (NmsCompat). Unsupported servers already returned above.
 
 		// Paper-only build - all Paper API features are available
 
@@ -326,6 +363,7 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 						+ "enabled. Runnning the plugin in this mode is unsupported!");
 			} else {
 				Log.severe("Server incompatibility detected! Disabling the plugin!");
+				shopkeeperStorage.disableSaving();
 				this.setEnabled(false); // Also calls onDisable
 				return;
 			}
@@ -408,7 +446,18 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		}
 
 		// Load shopkeepers from saved data:
-		boolean loadingSuccessful = shopkeeperStorage.reload();
+		// NoSuchMethodError (and other Errors) are not Exceptions. They used to escape reload()
+		// after a data-version upgrade had already requested a save ("The saved data of all
+		// shopkeepers is updated."), and plugin disable then wrote that partial state. Catch
+		// Throwable and disable saving before onDisable runs.
+		boolean loadingSuccessful;
+		try {
+			loadingSuccessful = shopkeeperStorage.reload();
+		} catch (Throwable throwable) {
+			Log.severe("Failed to load the saved shopkeepers data! "
+					+ "Disabling the plugin without saving.", throwable);
+			loadingSuccessful = false;
+		}
 		if (!loadingSuccessful) {
 			// Detected an issue during loading.
 			// Disabling the plugin without saving, to prevent loss of shopkeeper data:
@@ -522,7 +571,7 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		// Event debugger:
 		eventDebugger.onDisable();
 
-		// Compat module system removed - using direct NMS access for 1.21.11+
+		// No compat provider to shut down. NMS calls are inlined for Paper 26.3.
 
 		HandlerList.unregisterAll(this);
 		Bukkit.getScheduler().cancelTasks(this);

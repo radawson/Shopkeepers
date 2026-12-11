@@ -11,8 +11,8 @@ You can set up admin shops, which have infinite supply, and you can also set up 
 **Note:** This is the Paper-only branch. For Spigot support, use the legacy Spigot branch.
 
 **Requirements:**
-- Paper 1.21.11 or later
-- Java 21 or later
+- Paper 26.3 (built against `26.3.build.273-stable`, the production server's paper-26.3-273)
+- Java 25 or later
 
 ## Documentation
 

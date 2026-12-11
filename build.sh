@@ -12,16 +12,12 @@ if [ $# -eq 1 ] && [ "$1" = "minimal" ]; then
     echo "Minimal build: Only building the api project."
     BUILD_TYPE="minimal"
 else
-    # Build and install the required Spigot dependencies:
-    ./scripts/installSpigotDependencies.sh
+    # Paper-only build: there is no Spigot dependency install step.
+    echo "Paper-only build."
 fi
 
-# We require Java 21 to build:
-source scripts/installJDK.sh 21
+# We require Java 25 to build (Paper 26.3 toolchain):
+source scripts/installJDK.sh 25
 
-# Build via Gradle:
-if [ "$BUILD_TYPE" = "minimal" ]; then
-    ./gradlew cleanInstallMinimal --exclude-task test
-else
-    ./gradlew cleanInstall
-fi
+# Build the plugin jar. Do not run the "build" task: it bumps the patch version.
+./gradlew shadowJar --no-daemon
