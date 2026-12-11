@@ -535,7 +535,8 @@ public class TradingView extends View {
 
 				if (!this.finalTradePreparation(trade)) {
 					this.onTradeAborted(tradingContext, false);
-					return;
+					// Break, rather than return, so the trade list is still refreshed after the loop.
+					break;
 				}
 
 				// We are going to apply the trade now:
