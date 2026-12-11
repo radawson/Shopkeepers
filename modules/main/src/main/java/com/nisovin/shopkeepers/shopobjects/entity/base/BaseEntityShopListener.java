@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -382,6 +383,17 @@ class BaseEntityShopListener implements Listener {
 	void onEntityDropItem(EntityDropItemEvent event) {
 		if (shopkeeperRegistry.isShopkeeper(event.getEntity())) {
 			event.setCancelled(true);
+		}
+	}
+
+	// Damage to shopkeeper entities is cancelled, including Minecraft's kill command. Other plugins
+	// can still kill them directly. Clear drops so equipment and loot (for example a fox's mouth
+	// item) are not spawned, and so no experience is dropped.
+	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+	void onEntityDeath(EntityDeathEvent event) {
+		if (shopkeeperRegistry.isShopkeeper(event.getEntity())) {
+			event.getDrops().clear();
+			event.setDroppedExp(0);
 		}
 	}
 
