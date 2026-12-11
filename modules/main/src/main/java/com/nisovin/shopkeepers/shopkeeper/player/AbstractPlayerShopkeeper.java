@@ -18,7 +18,6 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.nisovin.shopkeepers.SKShopkeepersPlugin;
-import com.nisovin.shopkeepers.api.ShopkeepersPlugin;
 import com.nisovin.shopkeepers.api.events.ShopkeeperAddedEvent;
 import com.nisovin.shopkeepers.api.events.ShopkeeperRemoveEvent;
 import com.nisovin.shopkeepers.api.internal.util.Unsafe;
@@ -263,11 +262,11 @@ public abstract class AbstractPlayerShopkeeper
 
 				ShopkeeperNaming shopkeeperNaming = SKShopkeepersPlugin.getInstance().getShopkeeperNaming();
 				if (shopkeeperNaming.requestNameChange(player, this, newName)) {
-					// Manually remove rename item from player's hand after this event is processed:
-					Bukkit.getScheduler().runTask(ShopkeepersPlugin.getInstance(), () -> {
-						ItemStack newItemInMainHand = ItemUtils.decreaseItemAmount(itemInMainHand, 1);
-						playerInventory.setItemInMainHand(newItemInMainHand);
-					});
+					// Remove the naming item from the player's hand immediately.
+					// A one-tick delay let players swap the held slot or move the item to the
+					// off-hand, which placed a copy in the wrong slot.
+					ItemStack newItemInMainHand = ItemUtils.decreaseItemAmount(itemInMainHand, 1);
+					playerInventory.setItemInMainHand(newItemInMainHand);
 				}
 				return;
 			}

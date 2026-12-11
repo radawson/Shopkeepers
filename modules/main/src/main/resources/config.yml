@@ -201,6 +201,10 @@ protect-containers: true
 # or pushing those minecarts into a protected region.
 # Item movement will always be allowed if the container protection is disabled.
 prevent-item-movement: true
+# Whether to prevent copper golems from taking items out of protected shop
+# containers, including copper chests. This has no effect when container
+# protection is disabled.
+prevent-copper-golem-access: true
 # Whether to delete player shopkeepers when their container is broken.
 delete-shopkeeper-on-break-container: false
 

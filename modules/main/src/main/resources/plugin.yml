@@ -9,8 +9,10 @@ softdepend: [Multiverse-Core, My Worlds, Transporter, Towny, WorldGuard, Citizen
 main: com.nisovin.shopkeepers.SKShopkeepersPlugin
 api-version: '26.3'
 
-# Commands are registered via Brigadier Command API (Paper plugin structure)
-# See paper-plugin.yml for Paper plugin configuration
+# Commands are registered via Brigadier Command API (Paper plugin structure).
+# Paper loads paper-plugin.yml and does not read this file when that descriptor is
+# present, so the permissions block below is duplicated there. Keep the two copies
+# the same.
 
 permissions:
     # Command permissions:
@@ -193,7 +195,8 @@ permissions:
         description: Receive trade notifications for player shops
         default: false
 
-    # Star notation: Includes all other permissions
+    # Star notation: Includes all other permissions, except shopkeeper.trade-notifications.*,
+    # so that admins are not automatically subscribed to every trade notification.
     shopkeeper.*:
         description: Access to everything
         default: op
@@ -214,21 +217,35 @@ permissions:
             shopkeeper.remove-all.others: true
             shopkeeper.remove-all.player: true
             shopkeeper.remove-all.admin: true
+            shopkeeper.notify.trades: true
             shopkeeper.give: true
             shopkeeper.givecurrency: true
+            shopkeeper.setcurrency: true
             shopkeeper.updateitems: true
             shopkeeper.remote: true
             shopkeeper.remote.otherplayers: true
             shopkeeper.remoteedit: true
             shopkeeper.transfer: true
+            shopkeeper.teleport: true
+            shopkeeper.teleport.others: true
             shopkeeper.settradeperm: true
+            shopkeeper.settradedcommand: true
+            shopkeeper.snapshot: true
+            shopkeeper.edit-villagers: true
+            shopkeeper.edit-wandering-traders: true
             shopkeeper.setforhire: true
             shopkeeper.trade: true
             shopkeeper.hire: true
+            shopkeeper.create: true
             shopkeeper.bypass: true
             shopkeeper.maxshops.unlimited: true
             shopkeeper.admin: true
             shopkeeper.player: true
+            shopkeeper.player.book: true
+            shopkeeper.player.buy: true
+            shopkeeper.player.sell: true
+            shopkeeper.player.trade: true
             shopkeeper.sign: true
+            shopkeeper.hanging-sign: true
             shopkeeper.citizen: true
             shopkeeper.entity.*: true

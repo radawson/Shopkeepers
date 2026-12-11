@@ -374,12 +374,11 @@ class CreateListener implements Listener {
 					// Reset selected container:
 					containerSelection.selectContainer(player, null);
 
-					// Manually remove creation item from player's hand after this event is
-					// processed:
-					Bukkit.getScheduler().runTask(plugin, () -> {
-						ItemStack newItemInMainHand = ItemUtils.decreaseItemAmount(itemInHand, 1);
-						player.getInventory().setItemInMainHand(newItemInMainHand);
-					});
+					// Remove the shop creation item from the player's hand immediately.
+					// A one-tick delay let players swap the held slot or move the item to the
+					// off-hand, which placed a copy in the wrong slot.
+					ItemStack newItemInMainHand = ItemUtils.decreaseItemAmount(itemInHand, 1);
+					player.getInventory().setItemInMainHand(newItemInMainHand);
 				}
 			}
 		}

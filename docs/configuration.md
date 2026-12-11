@@ -166,6 +166,7 @@ Use permission `shopkeeper.maxshops.<count>` or `shopkeeper.maxshops.unlimited`.
 ```yaml
 protect-containers: true            # Protect shop containers
 prevent-item-movement: true         # Prevent hopper/item movement
+prevent-copper-golem-access: true   # Stop copper golems taking from shop chests
 delete-shopkeeper-on-break-container: false  # Delete shop on container break
 ```
 

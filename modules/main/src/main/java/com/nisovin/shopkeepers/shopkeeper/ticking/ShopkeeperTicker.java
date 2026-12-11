@@ -253,7 +253,7 @@ public class ShopkeeperTicker {
 		});
 		pendingTickingChanges.clear();
 
-		// Trigger a delayed save if any of the shopkeepers got marked as dirty:
+		// Trigger a delayed save if any of the shopkeepers got marked as dirty or deleted:
 		if (dirty) {
 			plugin.getShopkeeperStorage().saveDelayed();
 		}
@@ -275,7 +275,9 @@ public class ShopkeeperTicker {
 			Log.severe(shopkeeper.getLogPrefix() + "Error during ticking!", e);
 		}
 
-		if (shopkeeper.isDirty()) {
+		// A shop deleted during this tick (for example its container was broken) is no longer valid.
+		// Marking the storage dirty is not enough: the delayed save has to be requested as well.
+		if (shopkeeper.isDirty() || !shopkeeper.isValid()) {
 			dirty = true;
 		}
 	}

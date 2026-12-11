@@ -214,6 +214,11 @@ public class VillagerInteractionListener implements Listener {
 			} else { // remaining <= 0
 				playerInventory.setItemInMainHand(null); // Remove item in hand
 				if (remaining < 0) {
+					// Also clear the held slot in the captured storage contents. Otherwise the
+					// following removal still sees the original stack and only part of the cost
+					// is taken.
+					storageContents[playerInventory.getHeldItemSlot()] = null;
+
 					// Remove remaining costs from inventory:
 					InventoryUtils.removeItems(storageContents, Settings.hireItem, -remaining);
 					// Apply the change to the player's inventory:

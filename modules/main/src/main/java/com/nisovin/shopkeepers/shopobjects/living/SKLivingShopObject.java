@@ -201,6 +201,11 @@ public class SKLivingShopObject<E extends LivingEntity>
 		if (entity instanceof Raider raider) {
 			raider.setCanJoinRaid(false);
 		}
+
+		// Apply stored equipment and effects now. Waiting for the next active tick left newly
+		// spawned shopkeepers wearing nothing until something else refreshed them.
+		this.updatePotionEffects();
+		this.applyEquipment();
 	}
 
 	@Override

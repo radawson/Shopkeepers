@@ -42,12 +42,13 @@ public class TradingPlayerShopTradingView extends PlayerShopTradingView {
 		// Find offer:
 		TradeOffer offer = shopkeeper.getOffer(tradingRecipe);
 		if (offer == null) {
-			// Unexpected, because the recipes were created based on the shopkeeper's offers.
+			// Unexpected, unless the offers were changed while the trading UI was open.
 			TextUtils.sendMessage(tradingPlayer, Messages.cannotTradeUnexpectedTrade);
 			this.debugPreventedTrade("Could not find the offer corresponding to the trading recipe!");
 			return false;
 		}
 
+		// No additional price check: getOffer(recipe) already compares the items and amounts.
 		return true;
 	}
 

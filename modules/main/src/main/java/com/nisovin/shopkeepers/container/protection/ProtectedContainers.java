@@ -70,6 +70,7 @@ public class ProtectedContainers {
 	private final SKShopkeepersPlugin plugin;
 	private final ContainerProtectionListener containerProtectionListener = new ContainerProtectionListener(Unsafe.initialized(this));
 	private final InventoryMoveItemListener inventoryMoveItemListener = new InventoryMoveItemListener(Unsafe.initialized(this));
+	private final CopperGolemChestListener copperGolemChestListener = new CopperGolemChestListener(Unsafe.initialized(this));
 	private final Map<BlockLocation, List<AbstractPlayerShopkeeper>> protectedContainers = new HashMap<>();
 
 	public ProtectedContainers(SKShopkeepersPlugin plugin) {
@@ -82,6 +83,9 @@ public class ProtectedContainers {
 			if (Settings.preventItemMovement) {
 				Bukkit.getPluginManager().registerEvents(inventoryMoveItemListener, plugin);
 			}
+			if (Settings.preventCopperGolemAccess) {
+				Bukkit.getPluginManager().registerEvents(copperGolemChestListener, plugin);
+			}
 		}
 	}
 
@@ -89,6 +93,7 @@ public class ProtectedContainers {
 		// Cleanup:
 		HandlerList.unregisterAll(containerProtectionListener);
 		HandlerList.unregisterAll(inventoryMoveItemListener);
+		HandlerList.unregisterAll(copperGolemChestListener);
 		protectedContainers.clear();
 	}
 

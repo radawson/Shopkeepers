@@ -72,7 +72,7 @@ public interface DefaultUITypes {
 	 * @see #getEquipmentEditorUIType()
 	 */
 	public static UIType EQUIPMENT_EDITOR() {
-		return getInstance().getTradingUIType();
+		return getInstance().getEquipmentEditorUIType();
 	}
 
 	/**

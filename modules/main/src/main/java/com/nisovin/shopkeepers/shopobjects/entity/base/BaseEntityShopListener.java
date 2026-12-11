@@ -14,12 +14,14 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockShearEntityEvent;
 import org.bukkit.event.block.EntityBlockFormEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -385,6 +387,17 @@ class BaseEntityShopListener implements Listener {
 		}
 	}
 
+	// Damage to shopkeeper entities is cancelled, including Minecraft's kill command. Other plugins
+	// can still kill them directly. Clear drops so equipment and loot (for example a fox's mouth
+	// item) are not spawned, and so no experience is dropped.
+	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+	void onEntityDeath(EntityDeathEvent event) {
+		if (shopkeeperRegistry.isShopkeeper(event.getEntity())) {
+			event.getDrops().clear();
+			event.setDroppedExp(0);
+		}
+	}
+
 	// Prevent shopkeeper entities from getting set on fire (e.g. monsters in daylight).
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
 	void onEntityCombustEvent(EntityCombustEvent event) {
@@ -403,6 +416,15 @@ class BaseEntityShopListener implements Listener {
 	void onBlockIgnited(BlockIgniteEvent event) {
 		var entity = event.getIgnitingEntity();
 		if (entity != null && shopkeeperRegistry.isShopkeeper(entity)) {
+			event.setCancelled(true);
+		}
+	}
+
+	// Dispensers shear entities without a player interact event, which the other shopkeeper
+	// protection does not see.
+	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+	void onBlockShearEntity(BlockShearEntityEvent event) {
+		if (shopkeeperRegistry.isShopkeeper(event.getEntity())) {
 			event.setCancelled(true);
 		}
 	}
