@@ -17,7 +17,7 @@ jobs:
     - name: Check out repository code
       uses: actions/checkout@v4
       with:
-        fetch-depth: 0  # SonarCloud: Shallow clones should be disabled for a better relevancy of analysis
+        fetch-depth: 0
     - name: Set up JDK 25
       uses: actions/setup-java@v4
       with:
@@ -44,20 +44,8 @@ jobs:
         key: ${{ runner.os }}-jabba-${{ hashFiles('**/*.sh') }}
         restore-keys: |
           ${{ runner.os }}-jabba
-    - name: Cache SonarCloud packages
-      if: github.event_name != 'pull_request'
-      uses: actions/cache@v4
-      with:
-        path: ~/.sonar/cache
-        key: ${{ runner.os }}-sonar
     - name: Build Shopkeepers
       run: ./gradlew shadowJar --no-daemon
-    - name: Run SonarCloud analysis
-      if: github.event_name != 'pull_request'
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
-        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # Not available for pull request builds
-      run: ./gradlew sonar
     # Upload workflow artifacts to allow the inspection of build results.
     # These are only retained for a few days.
     - name: Stage artifacts for upload
