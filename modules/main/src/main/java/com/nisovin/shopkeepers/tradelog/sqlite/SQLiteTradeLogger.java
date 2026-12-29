@@ -20,6 +20,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import com.nisovin.shopkeepers.SKShopkeepersPlugin;
 import com.nisovin.shopkeepers.api.internal.util.Unsafe;
 import com.nisovin.shopkeepers.api.util.UnmodifiableItemStack;
+import com.nisovin.shopkeepers.config.Settings;
 import com.nisovin.shopkeepers.tradelog.TradeLogStorageType;
 import com.nisovin.shopkeepers.tradelog.TradeLogUtils;
 import com.nisovin.shopkeepers.tradelog.base.AbstractFileTradeLogger;
@@ -36,7 +37,6 @@ import com.nisovin.shopkeepers.util.java.FileUtils;
 import com.nisovin.shopkeepers.util.java.JdbcUtils;
 import com.nisovin.shopkeepers.util.java.Range;
 import com.nisovin.shopkeepers.util.java.Retry;
-import com.nisovin.shopkeepers.util.java.StringUtils;
 import com.nisovin.shopkeepers.util.java.Validate;
 import com.nisovin.shopkeepers.util.logging.Log;
 
@@ -49,126 +49,11 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 	private static final long TRANSACTION_RETRY_DELAY_MILLIS = 50L;
 
 	private static final String FILE_NAME = "trades.db";
-	private static final String TABLE_TRADE = "trade";
-	private static final String COLUMN_TIMESTAMP = "timestamp";
-	private static final String COLUMN_PLAYER_UUID = "player_uuid";
-	private static final String COLUMN_PLAYER_NAME = "player_name";
-	private static final String COLUMN_SHOP_UUID = "shop_uuid";
-	private static final String COLUMN_SHOP_TYPE = "shop_type";
-	private static final String COLUMN_SHOP_WORLD = "shop_world";
-	private static final String COLUMN_SHOP_X = "shop_x";
-	private static final String COLUMN_SHOP_Y = "shop_y";
-	private static final String COLUMN_SHOP_Z = "shop_z";
-	private static final String COLUMN_SHOP_OWNER_UUID = "shop_owner_uuid";
-	private static final String COLUMN_SHOP_OWNER_NAME = "shop_owner_name";
-	private static final String COLUMN_ITEM_1_TYPE = "item_1_type";
-	private static final String COLUMN_ITEM_1_AMOUNT = "item_1_amount";
-	private static final String COLUMN_ITEM_1_METADATA = "item_1_metadata";
-	private static final String COLUMN_ITEM_2_TYPE = "item_2_type";
-	private static final String COLUMN_ITEM_2_AMOUNT = "item_2_amount";
-	private static final String COLUMN_ITEM_2_METADATA = "item_2_metadata";
-	private static final String COLUMN_RESULT_ITEM_TYPE = "result_item_type";
-	private static final String COLUMN_RESULT_ITEM_AMOUNT = "result_item_amount";
-	private static final String COLUMN_RESULT_ITEM_METADATA = "result_item_metadata";
-	private static final String COLUMN_TRADE_COUNT = "trade_count";
 
-	// Note: SQLite does not have rigid data types, but storage classes and type affinity. The data
-	// types specified here are not enforced by SQLite or us, but only used to document the expected
-	// structure of the data.
-	private static final String CREATE_TABLE_SQL = "CREATE TABLE IF NOT EXISTS " + TABLE_TRADE + " ("
-	// ISO 8601 UTC date time with fractional seconds:
-			+ COLUMN_TIMESTAMP + " VARCHAR(30) NOT NULL, "
-			+ COLUMN_PLAYER_UUID + " CHARACTER(36) NOT NULL, "
-			+ COLUMN_PLAYER_NAME + " VARCHAR(16) NOT NULL, "
-			+ COLUMN_SHOP_UUID + " CHARACTER(36) NOT NULL, "
-			+ COLUMN_SHOP_TYPE + " VARCHAR(32) NOT NULL, "
-			+ COLUMN_SHOP_WORLD + " VARCHAR(32), " // Null for virtual shops
-			+ COLUMN_SHOP_X + " INTEGER NOT NULL, " // 0 for virtual shops
-			+ COLUMN_SHOP_Y + " INTEGER NOT NULL, "
-			+ COLUMN_SHOP_Z + " INTEGER NOT NULL, "
-			+ COLUMN_SHOP_OWNER_UUID + " CHARACTER(36), " // Shop owner, null for admin shops
-			+ COLUMN_SHOP_OWNER_NAME + " VARCHAR(16), "
-			+ COLUMN_ITEM_1_TYPE + " VARCHAR(64) NOT NULL, "
-			+ COLUMN_ITEM_1_AMOUNT + " TINYINT UNSIGNED NOT NULL, "
-			+ COLUMN_ITEM_1_METADATA + " TEXT NOT NULL, " // Empty if the item has no metadata
-			+ COLUMN_ITEM_2_TYPE + " VARCHAR(64), " // Second item is optional and can thus be null
-			+ COLUMN_ITEM_2_AMOUNT + " TINYINT UNSIGNED, "
-			+ COLUMN_ITEM_2_METADATA + " TEXT, "
-			+ COLUMN_RESULT_ITEM_TYPE + " VARCHAR(64) NOT NULL, "
-			+ COLUMN_RESULT_ITEM_AMOUNT + " TINYINT UNSIGNED NOT NULL, "
-			+ COLUMN_RESULT_ITEM_METADATA + " TEXT NOT NULL, "
-			+ COLUMN_TRADE_COUNT + " SMALLINT UNSIGNED NOT NULL"
-			+ ");";
-	private static final String INSERT_TRADE_SQL = "INSERT INTO " + TABLE_TRADE
-			+ "(" + String.join(", ",
-					COLUMN_TIMESTAMP,
-					COLUMN_PLAYER_UUID,
-					COLUMN_PLAYER_NAME,
-					COLUMN_SHOP_UUID,
-					COLUMN_SHOP_TYPE,
-					COLUMN_SHOP_WORLD,
-					COLUMN_SHOP_X,
-					COLUMN_SHOP_Y,
-					COLUMN_SHOP_Z,
-					COLUMN_SHOP_OWNER_UUID,
-					COLUMN_SHOP_OWNER_NAME,
-					COLUMN_ITEM_1_TYPE,
-					COLUMN_ITEM_1_AMOUNT,
-					COLUMN_ITEM_1_METADATA,
-					COLUMN_ITEM_2_TYPE,
-					COLUMN_ITEM_2_AMOUNT,
-					COLUMN_ITEM_2_METADATA,
-					COLUMN_RESULT_ITEM_TYPE,
-					COLUMN_RESULT_ITEM_AMOUNT,
-					COLUMN_RESULT_ITEM_METADATA,
-					COLUMN_TRADE_COUNT)
-			+ ") "
-			+ "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-	private static String getSelectTradesSql(
-			boolean filterByPlayer,
-			boolean filterByShop,
-			boolean filterByOwner,
-			boolean filterByAdminShop,
-			boolean filterByPlayerShop
-	) {
-		var query = "SELECT * FROM " + TABLE_TRADE;
-
-		var filters = new ArrayList<String>();
-		if (filterByPlayer) {
-			filters.add(COLUMN_PLAYER_UUID + "=?");
-		}
-		if (filterByShop) {
-			filters.add(COLUMN_SHOP_UUID + "=?");
-		}
-		if (filterByOwner) {
-			filters.add(COLUMN_SHOP_OWNER_UUID + "=?");
-		}
-		// Assumption: All player shops always have an owner and all admin shops always have no
-		// owner.
-		if (filterByAdminShop) {
-			filters.add(COLUMN_SHOP_OWNER_UUID + " IS NULL");
-		}
-		if (filterByPlayerShop) {
-			filters.add(COLUMN_SHOP_OWNER_UUID + " IS NOT NULL");
-		}
-
-		if (!filters.isEmpty()) {
-			query += " WHERE " + String.join(" AND ", filters);
-		}
-
-		query += " ORDER BY " + COLUMN_TIMESTAMP + " DESC LIMIT ? OFFSET ?;";
-		return query;
-	}
-
-	private static String toTradesCountSql(String selectTradesSql) {
-		String tradesCountSql = selectTradesSql;
-		tradesCountSql = StringUtils.replaceFirst(tradesCountSql, "SELECT *", "SELECT COUNT(*)");
-		tradesCountSql = StringUtils.replaceFirst(tradesCountSql, " ORDER BY " + COLUMN_TIMESTAMP + " DESC", "");
-		tradesCountSql = StringUtils.replaceFirst(tradesCountSql, " LIMIT ? OFFSET ?", "");
-		return tradesCountSql;
-	}
-
+	private final String tablePrefix;
+	private final String tableName;
+	private final String createTableSql;
+	private final String insertTradeSql;
 	private final String connectionURL;
 
 	private volatile @Nullable String setupFailureReason = null;
@@ -177,6 +62,10 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 	public SQLiteTradeLogger(SKShopkeepersPlugin plugin) {
 		super(plugin, TradeLogStorageType.SQLITE);
 
+		this.tablePrefix = SQLiteTradeLogSchema.normalizePrefix(Settings.tradeLogTablePrefix);
+		this.tableName = SQLiteTradeLogSchema.tableName(this.tablePrefix);
+		this.createTableSql = SQLiteTradeLogSchema.createTableSql(this.tablePrefix);
+		this.insertTradeSql = SQLiteTradeLogSchema.insertTradeSql(this.tablePrefix);
 		this.connectionURL = "jdbc:sqlite:" + tradeLogsFolder.resolve(FILE_NAME);
 	}
 
@@ -276,9 +165,9 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 
 	private void createTable(Connection connection) throws Exception {
 		try (Statement statement = connection.createStatement()) {
-			statement.execute(CREATE_TABLE_SQL);
+			statement.execute(createTableSql);
 		} catch (Exception e) {
-			throw new Exception("Could not create table '" + TABLE_TRADE + "'!", e);
+			throw new Exception("Could not create table '" + tableName + "'!", e);
 		}
 	}
 
@@ -291,7 +180,7 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 		// Note: Retrying is handled by the caller.
 		this.runTransaction(connection -> {
 			boolean done = false;
-			try (var insertStatement = connection.prepareStatement(INSERT_TRADE_SQL)) {
+			try (var insertStatement = connection.prepareStatement(insertTradeSql)) {
 				var trade = saveContext.getNextUnsavedTrade();
 				while (trade != null) {
 					this.insertTrade(insertStatement, trade);
@@ -444,14 +333,15 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 						+ shopSelector.getClass().getName());
 			}
 
-			var selectTradesSql = getSelectTradesSql(
+			var selectTradesSql = SQLiteTradeLogSchema.selectTradesSql(
+					tablePrefix,
 					filterByPlayer,
 					filterByShop,
 					filterByOwner,
 					filterByAdminShop,
 					filterByPlayerShop
 			);
-			var tradesCountSql = toTradesCountSql(selectTradesSql);
+			var tradesCountSql = SQLiteTradeLogSchema.toTradesCountSql(selectTradesSql);
 
 			try {
 				return this.retryTransaction(connection -> {
@@ -498,26 +388,26 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 
 	private TradeRecord readTradeRecord(ResultSet resultSet) throws SQLException {
 		assert resultSet != null;
-		Instant timestamp = Instant.parse(Validate.notNull(resultSet.getString(COLUMN_TIMESTAMP)));
+		Instant timestamp = Instant.parse(Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_TIMESTAMP)));
 
-		UUID playerUniqueId = UUID.fromString(Validate.notNull(resultSet.getString(COLUMN_PLAYER_UUID)));
-		String playerName = Validate.notNull(resultSet.getString(COLUMN_PLAYER_NAME));
+		UUID playerUniqueId = UUID.fromString(Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_PLAYER_UUID)));
+		String playerName = Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_PLAYER_NAME));
 		PlayerRecord player = PlayerRecord.of(playerUniqueId, playerName);
 
-		UUID shopUniqueId = UUID.fromString(Validate.notNull(resultSet.getString(COLUMN_SHOP_UUID)));
-		String shopType = Validate.notNull(resultSet.getString(COLUMN_SHOP_TYPE));
+		UUID shopUniqueId = UUID.fromString(Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_SHOP_UUID)));
+		String shopType = Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_SHOP_TYPE));
 		@Nullable PlayerRecord owner = null;
-		String ownerUniqueIdString = resultSet.getString(COLUMN_SHOP_OWNER_UUID);
+		String ownerUniqueIdString = resultSet.getString(SQLiteTradeLogSchema.COLUMN_SHOP_OWNER_UUID);
 		if (ownerUniqueIdString != null) {
 			UUID ownerUniqueId = UUID.fromString(ownerUniqueIdString);
-			String ownerName = Validate.notNull(resultSet.getString(COLUMN_SHOP_OWNER_NAME));
+			String ownerName = Validate.notNull(resultSet.getString(SQLiteTradeLogSchema.COLUMN_SHOP_OWNER_NAME));
 			owner = PlayerRecord.of(ownerUniqueId, ownerName);
 		}
 		String shopName = ""; // Not stored
-		@Nullable String worldName = resultSet.getString(COLUMN_SHOP_WORLD);
-		int shopX = resultSet.getInt(COLUMN_SHOP_X);
-		int shopY = resultSet.getInt(COLUMN_SHOP_Y);
-		int shopZ = resultSet.getInt(COLUMN_SHOP_Z);
+		@Nullable String worldName = resultSet.getString(SQLiteTradeLogSchema.COLUMN_SHOP_WORLD);
+		int shopX = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_SHOP_X);
+		int shopY = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_SHOP_Y);
+		int shopZ = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_SHOP_Z);
 		ShopRecord shop = new ShopRecord(
 				shopUniqueId,
 				shopType,
@@ -529,28 +419,28 @@ public class SQLiteTradeLogger extends AbstractFileTradeLogger implements Tradin
 				shopZ
 		);
 
-		String item1Type = resultSet.getString(COLUMN_ITEM_1_TYPE);
-		int item1Amount = resultSet.getInt(COLUMN_ITEM_1_AMOUNT);
-		@Nullable String item1Metadata = resultSet.getString(COLUMN_ITEM_1_METADATA);
+		String item1Type = resultSet.getString(SQLiteTradeLogSchema.COLUMN_ITEM_1_TYPE);
+		int item1Amount = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_ITEM_1_AMOUNT);
+		@Nullable String item1Metadata = resultSet.getString(SQLiteTradeLogSchema.COLUMN_ITEM_1_METADATA);
 		var item1 = loadItemStack(item1Type, item1Amount, item1Metadata);
 		if (item1 == null) {
 			throw new RuntimeException("item1 is empty!");
 		}
 
-		@Nullable String item2Type = resultSet.getString(COLUMN_ITEM_2_TYPE);
-		int item2Amount = resultSet.getInt(COLUMN_ITEM_2_AMOUNT);
-		@Nullable String item2Metadata = resultSet.getString(COLUMN_ITEM_2_METADATA);
+		@Nullable String item2Type = resultSet.getString(SQLiteTradeLogSchema.COLUMN_ITEM_2_TYPE);
+		int item2Amount = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_ITEM_2_AMOUNT);
+		@Nullable String item2Metadata = resultSet.getString(SQLiteTradeLogSchema.COLUMN_ITEM_2_METADATA);
 		var item2 = loadItemStack(item2Type, item2Amount, item2Metadata);
 
-		String resultItemType = resultSet.getString(COLUMN_RESULT_ITEM_TYPE);
-		int resultItemAmount = resultSet.getInt(COLUMN_RESULT_ITEM_AMOUNT);
-		@Nullable String resultItemMetadata = resultSet.getString(COLUMN_RESULT_ITEM_METADATA);
+		String resultItemType = resultSet.getString(SQLiteTradeLogSchema.COLUMN_RESULT_ITEM_TYPE);
+		int resultItemAmount = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_RESULT_ITEM_AMOUNT);
+		@Nullable String resultItemMetadata = resultSet.getString(SQLiteTradeLogSchema.COLUMN_RESULT_ITEM_METADATA);
 		var resultItem = loadItemStack(resultItemType, resultItemAmount, resultItemMetadata);
 		if (resultItem == null) {
 			throw new RuntimeException("resultItem is empty!");
 		}
 
-		int tradeCount = resultSet.getInt(COLUMN_TRADE_COUNT);
+		int tradeCount = resultSet.getInt(SQLiteTradeLogSchema.COLUMN_TRADE_COUNT);
 		return new TradeRecord(
 				timestamp,
 				player,
