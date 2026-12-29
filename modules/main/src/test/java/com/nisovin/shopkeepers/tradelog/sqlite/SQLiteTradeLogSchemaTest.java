@@ -57,10 +57,14 @@ public class SQLiteTradeLogSchemaTest {
 		assertTrue(SQLiteTradeLogSchema.isValidPrefix(null));
 		assertTrue(SQLiteTradeLogSchema.isValidPrefix("shopkeepers_"));
 		assertTrue(SQLiteTradeLogSchema.isValidPrefix("SK1_"));
+		assertTrue(SQLiteTradeLogSchema.isValidPrefix("sqlite"));
 		assertFalse(SQLiteTradeLogSchema.isValidPrefix("shopkeepers-"));
 		assertFalse(SQLiteTradeLogSchema.isValidPrefix("1shop_"));
 		assertFalse(SQLiteTradeLogSchema.isValidPrefix("shop keepers_"));
 		assertFalse(SQLiteTradeLogSchema.isValidPrefix("trade;drop"));
+		assertFalse(SQLiteTradeLogSchema.isValidPrefix("sqlite_"));
+		assertFalse(SQLiteTradeLogSchema.isValidPrefix("SQLITE_"));
+		assertFalse(SQLiteTradeLogSchema.isValidPrefix("Sqlite_logs_"));
 	}
 
 	private static void assertSqliteTableCreated(String tablePrefix, String tableName) throws Exception {

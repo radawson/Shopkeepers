@@ -47,6 +47,8 @@ public final class SQLiteTradeLogSchema {
 	// Allowed table prefixes: empty, or a SQL identifier that starts with a letter or underscore
 	// and otherwise contains only letters, digits, and underscores.
 	private static final Pattern VALID_PREFIX_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+	// SQLite reserves object names that begin with "sqlite_" (case-insensitive).
+	private static final String SQLITE_RESERVED_PREFIX = "sqlite_";
 
 	private SQLiteTradeLogSchema() {
 	}
@@ -70,11 +72,23 @@ public final class SQLiteTradeLogSchema {
 	 *
 	 * @param tablePrefix
 	 *            the prefix to check, may be {@code null}
-	 * @return {@code true} if the prefix is empty or a valid SQL identifier prefix
+	 * @return {@code true} if the prefix is empty or a valid SQL identifier prefix that does not
+	 *         produce a reserved SQLite table name
 	 */
 	public static boolean isValidPrefix(@Nullable String tablePrefix) {
 		String prefix = normalizePrefix(tablePrefix);
-		return prefix.isEmpty() || VALID_PREFIX_PATTERN.matcher(prefix).matches();
+		if (prefix.isEmpty()) {
+			return true;
+		}
+		if (!VALID_PREFIX_PATTERN.matcher(prefix).matches()) {
+			return false;
+		}
+		// Reject prefixes that would create a table named sqlite_*.
+		return !startsWithReservedSqlitePrefix(prefix + BASE_TABLE_NAME);
+	}
+
+	private static boolean startsWithReservedSqlitePrefix(String identifier) {
+		return identifier.regionMatches(true, 0, SQLITE_RESERVED_PREFIX, 0, SQLITE_RESERVED_PREFIX.length());
 	}
 
 	/**
@@ -86,7 +100,8 @@ public final class SQLiteTradeLogSchema {
 	 *            the configured prefix, may be {@code null}
 	 * @return the table name, not {@code null}
 	 * @throws IllegalArgumentException
-	 *             if the prefix is not a valid SQL identifier prefix
+	 *             if the prefix is not a valid SQL identifier prefix, or if the resulting table
+	 *             name starts with the reserved {@code sqlite_} prefix
 	 */
 	public static String tableName(@Nullable String tablePrefix) {
 		String prefix = normalizePrefix(tablePrefix);

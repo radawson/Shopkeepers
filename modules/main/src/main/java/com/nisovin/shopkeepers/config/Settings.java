@@ -974,7 +974,8 @@ public class Settings extends Config {
 
 		if (!SQLiteTradeLogSchema.isValidPrefix(tradeLogTablePrefix)) {
 			Log.warning(this.getLogPrefix() + "'trade-log-table-prefix' must be empty or start with a "
-					+ "letter or underscore and otherwise contain only letters, digits, and underscores.");
+					+ "letter or underscore and otherwise contain only letters, digits, and underscores. "
+					+ "The resulting table name must not start with 'sqlite_'.");
 			tradeLogTablePrefix = "";
 		} else {
 			tradeLogTablePrefix = SQLiteTradeLogSchema.normalizePrefix(tradeLogTablePrefix);

@@ -709,8 +709,9 @@ trade-log-storage: 'DISABLED'
 # Example: 'shopkeepers_' uses the table 'shopkeepers_trade'. Index names use the
 # same resolved table name as their prefix.
 # The prefix must be empty, or start with a letter or underscore and otherwise
-# contain only letters, digits, and underscores. Invalid values are reset to the
-# default empty prefix.
+# contain only letters, digits, and underscores. The resulting table name must
+# not start with 'sqlite_', which SQLite reserves for internal use. Invalid
+# values are reset to the default empty prefix.
 # This setting only applies when 'trade-log-storage' is 'SQLITE'. Changing it
 # does not rename an existing table.
 trade-log-table-prefix: ''

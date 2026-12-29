@@ -400,7 +400,7 @@ log-item-metadata: false            # Log item metadata
 
 **Note:** Trading history command (`/shopkeeper history`) requires `SQLITE` storage. IO buffering delay is 10 seconds (reduced from 30 seconds in v2.25.0).
 
-`trade-log-table-prefix` applies only to SQLite storage. The default empty prefix keeps the historical table name `trade`. A prefix such as `shopkeepers_` uses the table `shopkeepers_trade`. Index names use the same resolved table name as their prefix. Changing the prefix does not rename an existing table.
+`trade-log-table-prefix` applies only to SQLite storage. The default empty prefix keeps the historical table name `trade`. A prefix such as `shopkeepers_` uses the table `shopkeepers_trade`. Index names use the same resolved table name as their prefix. The resulting table name must not start with `sqlite_`, which SQLite reserves for internal use. Changing the prefix does not rename an existing table.
 
 ## Currencies
 
