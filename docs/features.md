@@ -163,6 +163,7 @@ Integration with Citizens plugin for NPC shopkeepers.
 - Filter by player, shop, or owner
 - Pagination support
 - Requires SQLite trade log storage
+- Optional `trade-log-table-prefix` for the SQLite trade table name
 
 ## Container Integration
 

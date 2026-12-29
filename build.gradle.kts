@@ -73,6 +73,18 @@ java {
             "modules/main/src/main/resources"
         )
     }
+    sourceSets.test {
+        java.srcDirs("modules/main/src/test/java")
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.1")
+    testImplementation("org.xerial:sqlite-jdbc:3.49.1.0")
+}
+
+tasks.test {
+    useJUnit()
 }
 
 // Add external-annotations resources to compile classpath (for Eclipse External Annotations)

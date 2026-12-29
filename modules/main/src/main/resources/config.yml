@@ -5,7 +5,7 @@
 # *~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*
 
 # Determines the required config migrations. Do not edit manually!
-config-version: 10
+config-version: 11
 # Determines the required config item data migrations. Do not edit manually!
 data-version: 4325
 # The initial debugging state of the plugin.
@@ -702,6 +702,19 @@ shop-owner-trade-notification-sound:
 # Note: The "/shopkeeper history" command is current only supported for the
 # storage type 'SQLITE'.
 trade-log-storage: 'DISABLED'
+
+# The prefix applied to the SQLite trade log table name.
+# The default empty prefix keeps the historical table name 'trade', so existing
+# databases continue to work without changes.
+# Example: 'shopkeepers_' uses the table 'shopkeepers_trade'. Index names use the
+# same resolved table name as their prefix.
+# The prefix must be empty, or start with a letter or underscore and otherwise
+# contain only letters, digits, and underscores. The resulting table name must
+# not start with 'sqlite_', which SQLite reserves for internal use. Invalid
+# values are reset to the default empty prefix.
+# This setting only applies when 'trade-log-storage' is 'SQLITE'. Changing it
+# does not rename an existing table.
+trade-log-table-prefix: ''
 
 # Players can trigger many equal trades in quick succession. For example, when
 # players trade by shift clicking the result slot, they can trigger up to 64

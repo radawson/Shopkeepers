@@ -20,7 +20,7 @@ This guide covers all configuration options available in Shopkeepers' `config.ym
 ### Debug and Metrics
 
 ```yaml
-config-version: 10                   # Config version (don't edit manually)
+config-version: 11                   # Config version (don't edit manually)
 debug: false                        # Enable debug mode
 debug-options: []                   # Additional debug options
 enable-metrics: true                 # Enable bStats metrics
@@ -392,12 +392,15 @@ shop-owner-trade-notification-sound:
 
 ```yaml
 trade-log-storage: 'DISABLED'       # Storage type: DISABLED, SQLITE, CSV
+trade-log-table-prefix: ''          # Prefix for the SQLite trade log table name
 trade-log-merge-duration-ticks: 300 # Merge duration for equal trades
 trade-log-next-merge-timeout-ticks: 100  # Timeout for merge
 log-item-metadata: false            # Log item metadata
 ```
 
 **Note:** Trading history command (`/shopkeeper history`) requires `SQLITE` storage. IO buffering delay is 10 seconds (reduced from 30 seconds in v2.25.0).
+
+`trade-log-table-prefix` applies only to SQLite storage. The default empty prefix keeps the historical table name `trade`. A prefix such as `shopkeepers_` uses the table `shopkeepers_trade`. Index names use the same resolved table name as their prefix. The resulting table name must not start with `sqlite_`, which SQLite reserves for internal use. Changing the prefix does not rename an existing table.
 
 ## Currencies
 
@@ -478,6 +481,13 @@ Most settings require a server restart. Some can be reloaded with `/shopkeeper r
 For more help, see the [Usage Guide](usage.md), [Features Guide](features.md), or check GitHub Issues.
 
 ## Recent Configuration Changes
+
+### Unreleased Changes
+
+**Config Version:** Updated to version 11 (automatic migration)
+
+**New Settings:**
+- `trade-log-table-prefix` (default: empty). Prefix applied to the SQLite trade log table name. The empty default keeps the historical table name `trade`.
 
 ### v2.26.0 Changes
 

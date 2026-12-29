@@ -10,6 +10,13 @@ This changelog documents all changes, features, and fixes across Shopkeepers ver
 
 Date format: (YYYY-MM-DD)  
 
+## Unreleased
+
+* Config: Add `trade-log-table-prefix` (default: empty) for the SQLite trade log.
+  * The empty default keeps the historical table name `trade`, so existing databases continue to work without changes.
+  * The prefix is applied to every SQL statement that names the trade table, and to index names derived from that table.
+  * Config version `11` adds the new setting during migration.
+
 ## v3.1.8 (2026-12-11)
 ### Supported MC versions: 26.3
 

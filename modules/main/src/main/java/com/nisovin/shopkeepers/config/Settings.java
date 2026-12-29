@@ -43,6 +43,7 @@ import com.nisovin.shopkeepers.shopkeeper.TradingRecipeDraft;
 import com.nisovin.shopkeepers.shopobjects.living.types.MagmaCubeShop;
 import com.nisovin.shopkeepers.shopobjects.living.types.SlimeShop;
 import com.nisovin.shopkeepers.tradelog.TradeLogStorageType;
+import com.nisovin.shopkeepers.tradelog.sqlite.SQLiteTradeLogSchema;
 import com.nisovin.shopkeepers.util.bukkit.ConfigUtils;
 import com.nisovin.shopkeepers.util.bukkit.EntityUtils;
 import com.nisovin.shopkeepers.util.bukkit.ServerUtils;
@@ -59,7 +60,7 @@ public class Settings extends Config {
 	/*
 	 * General Settings
 	 */
-	public static int configVersion = 10;
+	public static int configVersion = 11;
 	// Initial value: Lowest supported Minecraft data version: MC 1.21.5
 	public static int dataVersion = 4325;
 	public static boolean debug = false;
@@ -385,6 +386,9 @@ public class Settings extends Config {
 	 * Trade Log
 	 */
 	public static TradeLogStorageType tradeLogStorage = TradeLogStorageType.DISABLED;
+
+	// Empty by default so existing SQLite trade logs keep using the historical table name 'trade'.
+	public static String tradeLogTablePrefix = "";
 
 	public static int tradeLogMergeDurationTicks = 300; // 15 seconds
 	public static int tradeLogNextMergeTimeoutTicks = 100; // 5 seconds
@@ -968,6 +972,14 @@ public class Settings extends Config {
 			taxRate = 100;
 		}
 
+		if (!SQLiteTradeLogSchema.isValidPrefix(tradeLogTablePrefix)) {
+			Log.warning(this.getLogPrefix() + "'trade-log-table-prefix' must be empty or start with a "
+					+ "letter or underscore and otherwise contain only letters, digits, and underscores. "
+					+ "The resulting table name must not start with 'sqlite_'.");
+			tradeLogTablePrefix = "";
+		} else {
+			tradeLogTablePrefix = SQLiteTradeLogSchema.normalizePrefix(tradeLogTablePrefix);
+		}
 		if (tradeLogMergeDurationTicks < 0) {
 			Log.warning(this.getLogPrefix() + "'trade-log-merge-duration-ticks' cannot be negative.");
 			tradeLogMergeDurationTicks = 0;
