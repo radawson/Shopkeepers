@@ -22,6 +22,7 @@ Admin shops are server-controlled shops with infinite supply.
 - Unlimited stock
 - Unlimited money
 - Admin-only creation and editing
+- Trade templates for applying a prepared trade list
 - Perfect for server-run shops
 
 **Use Cases:**

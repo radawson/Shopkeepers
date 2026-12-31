@@ -934,6 +934,9 @@ public class Messages extends Config {
 	public static Text commandDescriptionShopkeeper = Text.parse("Creates a shopkeeper.");
 	public static Text commandDescriptionHelp = Text.parse("Shows this help page.");
 	public static Text commandDescriptionReload = Text.parse("Reloads this plugin.");
+	public static Text commandDescriptionTemplate = Text.parse(
+			"Lists, applies, exports, and reloads admin shop trade templates."
+	);
 	public static Text commandDescriptionDebug = Text.parse("Toggles debug mode on and off.");
 	public static Text commandDescriptionNotify = Text.parse("Turns trade notifications for you on or off.");
 	public static Text commandDescriptionList = Text.parse("Lists all shops of a specific player, or all admin shops.");
@@ -986,6 +989,27 @@ public class Messages extends Config {
 	public static Text currencyItemsGiveDisabled = Text.parse("&cCurrency items are disabled.");
 	public static Text currencyItemsReceived2 = Text.parse("&aYou have received &6{amount}x&a currency item '&e{currency}&a'.");
 	public static Text inventoryFull = Text.parse("&c{player}'s inventory is full. Some items could not be given.");
+
+	public static Text templateListEmpty = Text.parse("&7No trade templates were found.");
+	public static Text templateListHeader = Text.parse("&9Trade templates (&e{count}&9):");
+	public static Text templateListEntry = Text.parse("  &e{name}&7: &e{trades}&7 trade(s)");
+	public static Text templatesReloaded = Text.parse("&aReloaded &e{count}&a trade template(s).");
+	public static Text templateReloadFailed = Text.parse("&cFailed to reload trade templates: &e{error}");
+	public static Text unknownTemplate = Text.parse("&cNo trade template found with name '&e{template}&c'.");
+	public static Text templateApplyFailed = Text.parse("&cFailed to apply trade template: &e{error}");
+	public static Text templateExportFailed = Text.parse("&cFailed to export trade template: &e{error}");
+	public static Text templateApplied = Text.parse(
+			"&aApplied template '&e{template}&a' to shop &e{shop}&a (&e{count}&a trades, {mode})."
+	);
+	public static Text templateExported = Text.parse(
+			"&aExported &e{count}&a trade(s) from shop &e{shop}&a to template '&e{template}&a'."
+	);
+	public static Text templateAdminShopRequired = Text.parse(
+			"&cTrade templates can only be applied to or exported from regular admin shops."
+	);
+	public static Text templateMustRunOnMainThread = Text.parse(
+			"&cTrade template commands must run on the server's main thread."
+	);
 
 	/////
 

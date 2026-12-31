@@ -1,0 +1,38 @@
+# Example admin shop trade template.
+# Place files in plugins/Shopkeepers/templates/<name>.yml
+#
+# Items use the same item-data format as the Shopkeepers config:
+#   minecraft:bread
+#   or:
+#   id: minecraft:gold_nugget
+#   components:
+#     minecraft:custom_name: '{"text":"Coin"}'
+#
+# Use the keyword 'currency' (or 'high-currency') to insert the configured
+# currency item without repeating its components.
+
+trades:
+  - result:
+      item: minecraft:bread
+      amount: 3
+    item1:
+      item: currency
+      amount: 2
+  - result:
+      item: minecraft:cooked_beef
+      amount: 4
+    item1:
+      item: currency
+      amount: 3
+  - result:
+      id: minecraft:enchanted_book
+      count: 1
+      components:
+        minecraft:stored_enchantments:
+          minecraft:unbreaking: 3
+    item1:
+      item: currency
+      amount: 12
+    item2:
+      item: minecraft:book
+      amount: 1

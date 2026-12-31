@@ -310,7 +310,11 @@ class CitizensListener implements Listener {
 
 		SKCitizensShopObject shopObject = (SKCitizensShopObject) shopkeeper.getShopObject();
 		Entity entity = npc.getEntity();
-		assert entity != null;
+		if (entity == null) {
+			Log.debug(DebugOptions.regularTickActivities,
+					shopkeeper.getLogPrefix() + "Citizens NPC spawn event had no entity.");
+			return;
+		}
 		shopObject.setEntity(entity);
 	}
 

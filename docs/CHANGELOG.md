@@ -12,6 +12,10 @@ Date format: (YYYY-MM-DD)
 
 ## Unreleased
 
+* Fixed: `/shopkeeper reload` no longer re-registers Paper Brigadier lifecycle command handlers after startup. The lifecycle handler is registered once, reload rebuilds the command tree, and a failed reload disables the plugin with a clear error instead of leaving it half-reloaded.
+* Fixed: Custom currency items that carry metadata (`custom_name`, lore, `item_model`, `custom_data`) now match exactly. A plain item of the same material, such as a gold nugget without the coin's `custom_data`, is no longer treated as that currency.
+* Fixed: Citizens shop objects re-attach a spawned NPC entity after chunk load or a missed spawn event. Citizens trait registration failures are logged as warnings.
+* Added: Admin shop trade templates in `plugins/Shopkeepers/templates/<name>.yml`. Commands: `/shopkeeper template list`, `apply`, `export`, and `reload`. Templates use the same item-data format as the config and can refer to the configured currency with `currency` or `high-currency`.
 * Config: Add `trade-log-table-prefix` (default: empty) for the SQLite trade log.
   * The empty default keeps the historical table name `trade`, so existing databases continue to work without changes.
   * The prefix is applied to every SQL statement that names the trade table, and to index names derived from that table.

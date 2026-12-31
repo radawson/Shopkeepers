@@ -44,6 +44,7 @@ import io.papermc.paper.command.brigadier.Commands;
  *     setforhire - Set shop for hire
  *     history [own|all|admin|&lt;player&gt;] [page] - Show trading history
  *     updateitems - Update all items in shops
+ *     template - List, apply, export, and reload admin shop trade templates
  * </pre>
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -76,6 +77,7 @@ public class ShopkeepersCommandTree {
 	private final SetForHireExecutor setForHireExecutor;
 	private final HistoryExecutor historyExecutor;
 	private final UpdateItemsExecutor updateItemsExecutor;
+	private final TemplateExecutor templateExecutor;
 
 	/**
 	 * Creates a new ShopkeepersCommandTree.
@@ -110,6 +112,7 @@ public class ShopkeepersCommandTree {
 		this.setForHireExecutor = new SetForHireExecutor();
 		this.historyExecutor = new HistoryExecutor(plugin);
 		this.updateItemsExecutor = new UpdateItemsExecutor();
+		this.templateExecutor = new TemplateExecutor(plugin);
 	}
 
 	/**
@@ -160,7 +163,8 @@ public class ShopkeepersCommandTree {
 				.then(remoteEditExecutor.build())
 				.then(setForHireExecutor.build())
 				.then(historyExecutor.build())
-				.then(updateItemsExecutor.build());
+				.then(updateItemsExecutor.build())
+				.then(templateExecutor.build());
 	}
 
 	/**

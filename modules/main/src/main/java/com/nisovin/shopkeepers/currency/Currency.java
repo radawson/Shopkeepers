@@ -1,7 +1,10 @@
 package com.nisovin.shopkeepers.currency;
 
+import org.bukkit.inventory.ItemStack;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import com.nisovin.shopkeepers.api.util.UnmodifiableItemStack;
+import com.nisovin.shopkeepers.util.annotations.ReadOnly;
 import com.nisovin.shopkeepers.util.inventory.ItemData;
 import com.nisovin.shopkeepers.util.inventory.ItemUtils;
 import com.nisovin.shopkeepers.util.java.StringUtils;
@@ -96,6 +99,41 @@ public final class Currency {
 	 */
 	public int getStackValue() {
 		return this.getMaxStackSize() * value;
+	}
+
+	/**
+	 * Checks whether the given item stack is this currency.
+	 * <p>
+	 * Currency items without extra metadata keep the historical partial match, so a plain emerald
+	 * still counts even if it has an unrelated display name. Currency items that carry metadata,
+	 * such as a custom coin with {@code custom_name}, lore, {@code item_model}, or
+	 * {@code custom_data}, must match those components exactly. A plain item of the same material
+	 * does not count as that custom currency.
+	 *
+	 * @param itemStack
+	 *            the item stack, can be <code>null</code> or empty
+	 * @return <code>true</code> if the item is this currency
+	 */
+	public boolean matches(@ReadOnly @Nullable ItemStack itemStack) {
+		if (ItemUtils.isEmpty(itemStack)) {
+			return false;
+		}
+		assert itemStack != null;
+		if (itemData.hasItemMeta()) {
+			return itemData.isSimilar(itemStack);
+		}
+		return itemData.matches(itemStack);
+	}
+
+	/**
+	 * Checks whether the given item stack is this currency.
+	 *
+	 * @param itemStack
+	 *            the item stack, can be <code>null</code> or empty
+	 * @return <code>true</code> if the item is this currency
+	 */
+	public boolean matches(@Nullable UnmodifiableItemStack itemStack) {
+		return this.matches(itemStack != null ? itemStack.copy() : null);
 	}
 
 	@Override
