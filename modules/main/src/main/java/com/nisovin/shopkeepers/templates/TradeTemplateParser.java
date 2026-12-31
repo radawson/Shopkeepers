@@ -191,22 +191,66 @@ public final class TradeTemplateParser {
 				int amount = parseAmount(location, firstAmount(amountOverride, itemMap), MIN_AMOUNT);
 				return TemplateItemSpec.currency(keyword, amount);
 			}
-			if (itemMap.containsKey("item") && !itemMap.containsKey("id")
-					&& !itemMap.containsKey("type")) {
-				int amount = parseAmount(location, firstAmount(amountOverride, itemMap), MIN_AMOUNT);
-				String material = keywordString.trim();
-				if (material.isEmpty()) {
-					throw new TradeTemplateException(location + ": item is empty.");
-				}
-				return TemplateItemSpec.item(material, amount);
-			}
 		}
 
-		Object itemData = copyItemData(itemMap);
-		int defaultAmount = readEmbeddedAmount(itemMap);
-		int amount = parseAmount(location, amountOverride != null ? amountOverride : defaultAmount,
-				MIN_AMOUNT);
+		Map<?, ?> itemDataMap = itemMap;
+		if (itemMap.containsKey("item") && !itemMap.containsKey("id")
+				&& !itemMap.containsKey("type")) {
+			Object itemValue = itemMap.get("item");
+			if (!(itemValue instanceof String materialValue)) {
+				throw new TradeTemplateException(location
+						+ ": item must be a material id or a currency keyword.");
+			}
+			String material = materialValue.trim();
+			if (material.isEmpty()) {
+				throw new TradeTemplateException(location + ": item is empty.");
+			}
+			if (!hasItemDataBesidesShorthand(itemMap)) {
+				int amount = parseAmount(location, firstAmount(amountOverride, itemMap), MIN_AMOUNT);
+				return TemplateItemSpec.item(material, amount);
+			}
+			// Keep sibling item data such as components by treating the shorthand 'item' key as
+			// the config 'id' key.
+			itemDataMap = withMaterialId(itemMap, material);
+		}
+
+		Object itemData = copyItemData(itemDataMap);
+		int amount = parseAmount(
+				location,
+				amountOverride != null ? amountOverride : firstPresent(itemDataMap, "amount", "count"),
+				MIN_AMOUNT
+		);
 		return TemplateItemSpec.item(itemData, amount);
+	}
+
+	private static boolean hasItemDataBesidesShorthand(Map<?, ?> itemMap) {
+		for (Map.Entry<?, ?> entry : itemMap.entrySet()) {
+			if (entry.getKey() == null) {
+				continue;
+			}
+			String key = String.valueOf(entry.getKey());
+			if (isAmountKey(key) || key.equals("item") || key.equals("currency")) {
+				continue;
+			}
+			return true;
+		}
+		return false;
+	}
+
+	private static Map<String, Object> withMaterialId(Map<?, ?> itemMap, String material) {
+		Map<String, Object> copy = new LinkedHashMap<>();
+		copy.put("id", material);
+		for (Map.Entry<?, ?> entry : itemMap.entrySet()) {
+			if (entry.getKey() == null) {
+				continue;
+			}
+			String key = String.valueOf(entry.getKey());
+			if (key.equals("item")) {
+				continue;
+			}
+			copy.put(key, entry.getValue());
+		}
+		return copy;
 	}
 
 	private static Object copyItemData(Map<?, ?> itemMap) {
@@ -222,14 +266,6 @@ public final class TradeTemplateParser {
 			copy.put(key, entry.getValue());
 		}
 		return copy;
-	}
-
-	private static int readEmbeddedAmount(Map<?, ?> itemMap) {
-		Object amount = firstPresent(itemMap, "amount", "count");
-		if (amount instanceof Number number) {
-			return number.intValue();
-		}
-		return MIN_AMOUNT;
 	}
 
 	private static @Nullable Object firstAmount(@Nullable Object amountOverride, Map<?, ?> itemMap) {

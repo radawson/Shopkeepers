@@ -160,4 +160,63 @@ public class TradeTemplateParserTest {
 			assertTrue(e.getMessage().contains("high-currency"));
 		}
 	}
+
+	@Test
+	public void keepsComponentsOnShorthandItemEntries() throws TradeTemplateException {
+		String yaml = """
+				trades:
+				  - result:
+				      item: minecraft:enchanted_book
+				      amount: 1
+				      components:
+				        minecraft:stored_enchantments:
+				          minecraft:unbreaking: 3
+				    item1: currency
+				    item1-amount: 4
+				""";
+
+		TradeTemplate template = TradeTemplateParser.parseYaml("shorthand-components", yaml);
+		TemplateItemSpec result = template.getTrades().get(0).getResult();
+		assertTrue(result.getItemData() instanceof Map);
+		@SuppressWarnings("unchecked")
+		Map<String, Object> itemData = (Map<String, Object>) result.getItemData();
+		assertEquals("minecraft:enchanted_book", itemData.get("id"));
+		assertTrue(itemData.containsKey("components"));
+		assertEquals(1, result.getAmount());
+	}
+
+	@Test
+	public void parsesQuotedItemDataAmounts() throws TradeTemplateException {
+		String yaml = """
+				trades:
+				  - result:
+				      id: minecraft:bread
+				      amount: "5"
+				    item1:
+				      id: minecraft:emerald
+				      count: "2"
+				""";
+
+		TradeTemplate template = TradeTemplateParser.parseYaml("quoted-amount", yaml);
+		TradeTemplateEntry trade = template.getTrades().get(0);
+		assertEquals(5, trade.getResult().getAmount());
+		assertEquals(2, trade.getItem1().getAmount());
+	}
+
+	@Test
+	public void rejectsInvalidQuotedItemDataAmount() {
+		String yaml = """
+				trades:
+				  - result:
+				      id: minecraft:bread
+				      amount: "many"
+				    item1: currency
+				""";
+		try {
+			TradeTemplateParser.parseYaml("bad-quoted-amount", yaml);
+			fail("Expected TradeTemplateException");
+		} catch (TradeTemplateException e) {
+			assertTrue(e.getMessage().contains("is not a number"));
+		}
+	}
 }
