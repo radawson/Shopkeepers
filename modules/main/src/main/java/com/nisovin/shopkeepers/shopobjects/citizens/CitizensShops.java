@@ -238,7 +238,7 @@ public class CitizensShops {
 		try {
 			CitizensAPI.getTraitFactory().registerTrait(shopkeeperTrait);
 		} catch (Throwable e) {
-			Log.debug("Shopkeeper trait registration failed!", e);
+			Log.warning("Shopkeeper trait registration failed!", e);
 		}
 	}
 
@@ -248,7 +248,7 @@ public class CitizensShops {
 			try {
 				CitizensAPI.getTraitFactory().deregisterTrait(shopkeeperTrait);
 			} catch (Throwable e) {
-				Log.debug("Shopkeeper trait deregistration failed!", e);
+				Log.warning("Shopkeeper trait deregistration failed!", e);
 			} finally {
 				this.shopkeeperTrait = null;
 			}

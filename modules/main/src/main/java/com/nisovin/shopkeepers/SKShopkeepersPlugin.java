@@ -58,6 +58,7 @@ import com.nisovin.shopkeepers.shopobjects.citizens.CitizensShops;
 import com.nisovin.shopkeepers.shopobjects.entity.base.BaseEntityShops;
 import com.nisovin.shopkeepers.shopobjects.living.LivingShops;
 import com.nisovin.shopkeepers.storage.SKShopkeeperStorage;
+import com.nisovin.shopkeepers.templates.TradeTemplateManager;
 import com.nisovin.shopkeepers.tradelog.TradeLoggers;
 import com.nisovin.shopkeepers.tradelog.history.TradingHistoryProvider;
 import com.nisovin.shopkeepers.tradenotifications.TradeNotifications;
@@ -126,6 +127,9 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 	);
 
 	private final Commands commands = new Commands(Unsafe.initialized(this));
+	private final TradeTemplateManager tradeTemplateManager = new TradeTemplateManager(
+			Unsafe.initialized(this)
+	);
 	private final ChatInput chatInput = new ChatInput(Unsafe.initialized(this));
 	private final InteractionInput interactionInput = new InteractionInput(Unsafe.initialized(this));
 
@@ -423,6 +427,9 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 		// Enable commands:
 		commands.onEnable();
 
+		// Load admin shop trade templates:
+		tradeTemplateManager.onEnable();
+
 		// Input:
 		chatInput.onEnable();
 		interactionInput.onEnable();
@@ -582,10 +589,48 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 
 	/**
 	 * Reloads the plugin.
+	 * <p>
+	 * A failure during disable or enable is caught so the plugin is not left half-reloaded. On
+	 * failure the plugin is disabled without saving shop data, and <code>false</code> is returned.
+	 *
+	 * @return <code>true</code> if the plugin is enabled after the reload
 	 */
-	public void reload() {
-		this.onDisable();
-		this.onEnable();
+	public boolean reload() {
+		Log.info("Reloading Shopkeepers.");
+		try {
+			this.onDisable();
+		} catch (Throwable throwable) {
+			Log.severe("Failed to disable Shopkeepers during reload!", throwable);
+			this.disableAfterFailedReload();
+			return false;
+		}
+
+		try {
+			this.onEnable();
+		} catch (Throwable throwable) {
+			Log.severe("Failed to enable Shopkeepers during reload!", throwable);
+			this.disableAfterFailedReload();
+			return false;
+		}
+
+		if (!this.isEnabled() || !isPluginEnabled()) {
+			Log.severe("Shopkeepers reload did not complete successfully. The plugin is disabled.");
+			return false;
+		}
+
+		Log.info("Shopkeepers reloaded.");
+		return true;
+	}
+
+	private void disableAfterFailedReload() {
+		try {
+			shopkeeperStorage.disableSaving();
+			if (this.isEnabled()) {
+				this.setEnabled(false);
+			}
+		} catch (Throwable throwable) {
+			Log.severe("Failed to disable Shopkeepers after a failed reload!", throwable);
+		}
 	}
 
 	// PLAYER JOINING AND QUITTING
@@ -663,6 +708,15 @@ public class SKShopkeepersPlugin extends JavaPlugin implements InternalShopkeepe
 	}
 
 	// COMMANDS
+
+	/**
+	 * Gets the admin shop trade template manager.
+	 *
+	 * @return the trade template manager
+	 */
+	public TradeTemplateManager getTradeTemplateManager() {
+		return tradeTemplateManager;
+	}
 
 	public Commands getCommands() {
 		return commands;

@@ -68,8 +68,8 @@ public final class Currencies {
 
 		if (!SKIP_ITEM_DATA_CHECK) {
 			for (Currency otherCurrency : ALL) {
-				if (otherCurrency.getItemData().matches(currency.getItemData().asUnmodifiableItemStack())
-						|| currency.getItemData().matches(otherCurrency.getItemData().asUnmodifiableItemStack())) {
+				if (otherCurrency.matches(currency.getItemData().asUnmodifiableItemStack())
+						|| currency.matches(otherCurrency.getItemData().asUnmodifiableItemStack())) {
 					Log.severe("Invalid currency '" + currency.getId()
 							+ "': There is already another currency with a matching item!");
 					return;
@@ -98,7 +98,7 @@ public final class Currencies {
 		if (ItemUtils.isEmpty(itemStack)) return null;
 		for (int i = 0; i < ALL.size(); i++) {
 			Currency currency = ALL.get(i);
-			if (currency.getItemData().matches(itemStack)) {
+			if (currency.matches(itemStack)) {
 				return currency;
 			}
 		}

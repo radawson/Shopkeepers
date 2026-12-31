@@ -60,8 +60,11 @@ public class ReloadExecutor {
 	private int execute(CommandContext<CommandSourceStack> context) {
 		CommandSender sender = context.getSource().getSender();
 
-		// Reload the plugin
-		plugin.reload();
+		// Reload the plugin. A failed reload disables the plugin instead of leaving it half-loaded.
+		if (!plugin.reload()) {
+			TextUtils.sendMessage(sender, Messages.configReloadFailed);
+			return 0;
+		}
 		TextUtils.sendMessage(sender, Messages.configReloaded);
 
 		return Command.SINGLE_SUCCESS;

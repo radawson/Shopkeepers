@@ -100,6 +100,11 @@ public class HelpExecutor {
 			sendHelpEntry(sender, "/shopkeeper givecurrency [player] [amount]", Messages.commandDescriptionGiveCurrency);
 		}
 
+		if (PermissionUtils.hasPermission(sender, ShopkeepersPlugin.ADMIN_PERMISSION)) {
+			sendHelpEntry(sender, "/shopkeeper template list|apply|export|reload",
+					Messages.commandDescriptionTemplate);
+		}
+
 		return Command.SINGLE_SUCCESS;
 	}
 

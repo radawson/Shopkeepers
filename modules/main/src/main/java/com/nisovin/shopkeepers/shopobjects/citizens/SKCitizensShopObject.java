@@ -695,9 +695,25 @@ public class SKCitizensShopObject extends AbstractEntityShopObject implements Ci
 		this.indicateTickActivity();
 
 		this.respawnNpcIfMissing(npc);
+		this.reattachSpawnedNpc(npc);
 
 		// Update the shopkeeper location if the NPC has moved:
 		this.updateShopkeeperLocation(npc);
+	}
+
+	// Re-attach the shop object if Citizens spawned or respawned the NPC without a spawn event
+	// reaching this shop object, for example after a chunk load.
+	private void reattachSpawnedNpc(NPC npc) {
+		assert npc != null;
+		Entity npcEntity = npc.getEntity();
+		if (npcEntity == null || npcEntity.isDead()) {
+			return;
+		}
+		if (this.entity != npcEntity) {
+			Log.debug(() -> shopkeeper.getLocatedLogPrefix()
+					+ "Re-attaching Citizens NPC entity after spawn or chunk load.");
+			this.setEntity(npcEntity);
+		}
 	}
 
 	private void respawnNpcIfMissing(NPC npc) {

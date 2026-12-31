@@ -411,6 +411,8 @@ high-currency-value: 9               # Secondary currency value
 high-currency-min-cost: 20           # Minimum cost for secondary currency
 ```
 
+`currency-item` and `high-currency-item` accept the same item-data format as other config items, including data components. When a currency item has metadata such as `custom_name`, lore, `item_model`, or `custom_data`, Shopkeepers matches that currency exactly. A plain item of the same material is not treated as the custom currency.
+
 ## Regular Villagers
 
 ```yaml

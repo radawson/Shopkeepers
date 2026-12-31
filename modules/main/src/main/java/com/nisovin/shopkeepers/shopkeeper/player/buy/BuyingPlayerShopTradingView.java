@@ -152,7 +152,7 @@ public class BuyingPlayerShopTradingView extends PlayerShopTradingView {
 		for (int k = 0; k < 2; k++) {
 			for (int slot = 0; slot < contents.length; slot++) {
 				ItemStack itemStack = contents[slot];
-				if (!baseCurrency.getItemData().matches(itemStack)) continue;
+				if (!baseCurrency.matches(itemStack)) continue;
 				assert itemStack != null;
 
 				// Second pass, or the ItemStack is a partial one:
@@ -196,7 +196,7 @@ public class BuyingPlayerShopTradingView extends PlayerShopTradingView {
 		for (int k = 0; k < 2; k++) {
 			for (int slot = 0; slot < contents.length; slot++) {
 				ItemStack itemStack = contents[slot];
-				if (!highCurrency.getItemData().matches(itemStack)) continue;
+				if (!highCurrency.matches(itemStack)) continue;
 				assert itemStack != null;
 
 				// Second pass, or the ItemStack is a partial one:

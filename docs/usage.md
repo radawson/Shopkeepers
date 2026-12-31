@@ -23,6 +23,10 @@ Main Shopkeepers command. Can be used to create shopkeepers or access subcommand
 - `/shopkeeper reload` - Reload plugin (admin)
 - `/shopkeeper debug` - Toggle debug mode (admin)
 - `/shopkeeper notify` - Toggle trade notifications (player)
+- `/shopkeeper template list` - List admin shop trade templates
+- `/shopkeeper template apply <shop> <template> [--replace|--append]` - Apply a trade template to a regular admin shop
+- `/shopkeeper template export <shop> <template>` - Save an admin shop's trades as a template
+- `/shopkeeper template reload` - Reload trade templates from disk
 
 **Permissions:**
 - `shopkeeper.help` (default: true) - Display help
@@ -40,7 +44,7 @@ Main Shopkeepers command. Can be used to create shopkeepers or access subcommand
 3. Sneak + right-click to select shop object type (mob, sign, etc.)
 4. Right-click again to place the shopkeeper
 5. Sneak + right-click the shopkeeper to open editor
-6. Set up trades in the editor
+6. Set up trades in the editor, or apply a trade template with `/shopkeeper template apply <shop> <template>`
 
 **Requirements:**
 - Permission: `shopkeeper.admin`
@@ -107,6 +111,30 @@ Main Shopkeepers command. Can be used to create shopkeepers or access subcommand
 - Citizen shops enabled in config
 
 ## Managing Shopkeepers
+
+### Admin Shop Trade Templates
+
+Regular admin shops can load trades from YAML templates in `plugins/Shopkeepers/templates/<name>.yml`. An example file, `example-admin-shop.yml`, is copied there on first startup.
+
+Each trade lists a `result` item, `item1`, and an optional `item2`. Items use the same item-data format as the Shopkeepers config, including full data components. The keywords `currency` and `high-currency` insert the configured currency items so templates do not need to repeat a custom coin's components.
+
+```yaml
+trades:
+  - result:
+      item: minecraft:bread
+      amount: 3
+    item1:
+      item: currency
+      amount: 2
+```
+
+**Commands** (console or in-game, permission `shopkeeper.admin`):
+- `/shopkeeper template list`
+- `/shopkeeper template apply <shopId|uuid|name> <template> [--replace|--append]`
+- `/shopkeeper template export <shop> <template>`
+- `/shopkeeper template reload`
+
+`--replace` is the default. Apply and export run on the main thread and save through the normal shopkeeper storage path.
 
 ### Editor Interface
 
