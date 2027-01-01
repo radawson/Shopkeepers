@@ -2,7 +2,7 @@
   <img src="https://github.com/Shopkeepers/Shopkeepers-Wiki/wiki/images/logos/shopkeepers_logo_small_with_text.png?raw=true" alt="Shopkeepers logo"/>
 </p>
 
-Shopkeepers [![Build Status](https://github.com/Shopkeepers/Shopkeepers/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Shopkeepers/Shopkeepers/actions/workflows/build.yml)
+Shopkeepers [![Build Status](https://github.com/Shopkeepers/Shopkeepers/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Shopkeepers/Shopkeepers/actions/workflows/ci.yml)
 ===========
 
 Shopkeepers is a Paper plugin that allows you to set up custom villager shopkeepers that sell exactly what you want them to sell and for what price.
