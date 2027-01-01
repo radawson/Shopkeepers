@@ -15,7 +15,7 @@ This fork compiles NMS calls directly in the main module against one Paper dev b
   * Sign materials in `SignType`, and living-shop notes in `SKLivingShopObjectTypes`.
 * If Paper requires a new JDK version:
   * Update the Java toolchain in the root `build.gradle.kts`.
-  * Update `.github/workflows/build.yml` and `scripts/installJDK.sh`.
+  * Update `.github/workflows/ci.yml` and `scripts/installJDK.sh`.
   * Build with `./gradlew shadowJar`. The `build` task bumps the patch version in `gradle.properties`.
 
 * New mobs:
